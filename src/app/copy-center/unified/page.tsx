@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function UnifiedDashboardPage() {
   return (
-    <main className="copy-center-shell">
+    <main className="cc-shell">
       <UnifiedDashboard />
     </main>
   );

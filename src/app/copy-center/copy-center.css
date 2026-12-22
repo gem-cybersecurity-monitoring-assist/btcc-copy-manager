@@ -350,6 +350,7 @@
 }
 .cc-stats article {
   background: white;
+  color: var(--cc-ink);
   border: 1px solid var(--cc-border);
   border-radius: 12px;
   padding: 22px;
@@ -1340,5 +1341,6 @@
   border: 1px solid var(--cc-border);
   border-radius: 16px;
   background: #fff;
+  color: var(--cc-ink);
 }
 .cc-venue-card p { margin: 0; color: var(--cc-muted); line-height: 1.5; }
