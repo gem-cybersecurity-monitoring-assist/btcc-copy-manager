@@ -1330,3 +1330,15 @@
 .cc-data-table caption { text-align: left; font-weight: 600; color: var(--cc-ink); padding-bottom: 8px; }
 .cc-data-table th, .cc-data-table td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--cc-border); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cc-data-table thead th { color: var(--cc-muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+
+/* Phase 1 unified dashboard venue cards. */
+.cc-step-grid > article.cc-venue-card {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 18px;
+  border: 1px solid var(--cc-border);
+  border-radius: 16px;
+  background: #fff;
+}
+.cc-venue-card p { margin: 0; color: var(--cc-muted); line-height: 1.5; }
