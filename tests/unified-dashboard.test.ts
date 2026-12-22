@@ -77,7 +77,14 @@ test("phase 2 watchlist is dated, linked and keeps unknowns blank", () => {
   const hedge = phase2Watchlist[0];
   assert.equal(hedge.maxDrawdownPct, 1.15);
   assert.equal(hedge.activeDays, 39);
-  assert.match(hedge.note, /Min copy unverified/);
+  // Min copy verified in venue 2026-12-22: 200 USDT total, so the $10
+  // test rule cannot run on Bitget; other entries stay unverified (null).
+  assert.equal(hedge.minCopyUsdt, 200);
+  assert.match(hedge.note, /Min copy verified 2026-12-22: 200 USDT/);
+  assert.match(hedge.note, /\$10 test not possible on Bitget/);
+  for (const entry of phase2Watchlist.slice(1)) {
+    assert.equal(entry.minCopyUsdt, null);
+  }
   // Region-blocked OKX fields stay unknown, never invented.
   const okx = phase2Watchlist[5];
   assert.equal(okx.maxDrawdownPct, null);

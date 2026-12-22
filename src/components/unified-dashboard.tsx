@@ -198,7 +198,8 @@ export function UnifiedDashboard() {
           <p className="cc-lead">
             Bitget / OKX / Hyperliquid leaders scored {phase2WatchlistAsOf}.
             Nothing followed or funded; unknown fields stay blank and min-copy
-            amounts are unverified until checked in venue.
+            amounts stay unverified until checked in venue (Hedge-Trader
+            verified 200 USDT — no $10 test on Bitget).
           </p>
         </div>
       </section>
