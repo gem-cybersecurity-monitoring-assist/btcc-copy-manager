@@ -91,6 +91,63 @@ test("stale data makes a strategy ineligible", () => {
   assert.ok(e.flags.some((f) => f.code === "stale_series"));
 });
 
+
+test("unknown leverage and unknown gross profit share are ineligible", () => {
+  const lev = evaluateStrategy(strategy("lev", { maxLeverage: null }), DEFAULT_POLICY, NOW);
+  assert.equal(lev.eligible, false);
+  assert.ok(lev.ineligibleReasons.some((r) => /Leverage is unknown/.test(r)));
+  const gross = evaluateStrategy(strategy("gross", { profitSharePct: null, series: series(120, 0.002, 0.01, 0, { basis: "gross" }) }), DEFAULT_POLICY, NOW);
+  assert.equal(gross.eligible, false);
+  assert.ok(gross.ineligibleReasons.some((r) => /Profit share is unknown/.test(r)));
+  assert.ok(gross.missing.includes("profit share"));
+  // Net basis does not need a share to verify net return.
+  assert.equal(evaluateStrategy(strategy("net", { profitSharePct: null }), DEFAULT_POLICY, NOW).eligible, true);
+});
+
+test("invalid numeric inputs are rejected safely with a finite score", () => {
+  const badReturns = [Number.NaN, Number.POSITIVE_INFINITY, -1.5];
+  for (const bad of badReturns) {
+    const returns = series(120, 0.002, 0.01).returns; returns[10] = bad;
+    const e = evaluateStrategy(strategy("bad", { series: { ...series(120, 0.002, 0.01), returns } }), DEFAULT_POLICY, NOW);
+    assert.equal(e.eligible, false, String(bad));
+    assert.ok(Number.isFinite(e.score), String(bad));
+    assert.ok(e.ineligibleReasons.some((r) => /Invalid numeric input/.test(r)));
+  }
+  for (const weights of [
+    { netReturn: Number.NaN, drawdown: 25, riskAdjusted: 15, consistency: 10, history: 10, dataQuality: 20 },
+    { netReturn: -100, drawdown: 25, riskAdjusted: 15, consistency: 10, history: 10, dataQuality: 20 },
+    { netReturn: 0, drawdown: 0, riskAdjusted: 0, consistency: 0, history: 0, dataQuality: 0 },
+  ]) {
+    const e = evaluateStrategy(strategy("w"), DEFAULT_POLICY, NOW, weights);
+    assert.equal(e.eligible, false);
+    assert.ok(Number.isFinite(e.score));
+  }
+  const mismatch = evaluateStrategy(strategy("mm", { series: { ...series(120, 0.002, 0.01), dates: dailyDates(10) } }), DEFAULT_POLICY, NOW);
+  assert.equal(mismatch.eligible, false);
+});
+
+test("future-dated series is ineligible and flagged", () => {
+  const e = evaluateStrategy(strategy("future", { series: { ...series(120, 0.002, 0.01), dates: dailyDates(120, "2027-06-01") } }), DEFAULT_POLICY, NOW);
+  assert.equal(e.eligible, false);
+  assert.ok(e.flags.some((f) => f.code === "future_series"));
+  assert.ok(e.ineligibleReasons.some((r) => /future-dated/.test(r)));
+});
+
+test("simulated data stays ineligible and risk caps are hard gates", () => {
+  const simSeries = strategy("sim", { series: series(120, 0.002, 0.01, 0, { source: "simulated" }) });
+  assert.equal(evaluateStrategy(simSeries, DEFAULT_POLICY, NOW).eligible, false);
+  const atCap = evaluateStrategy(strategy("cap", { maxLeverage: DEFAULT_POLICY.maxLeverage, profitSharePct: DEFAULT_POLICY.maxProfitSharePct }), DEFAULT_POLICY, NOW);
+  assert.equal(atCap.eligible, true, atCap.ineligibleReasons.join(" "));
+  assert.equal(evaluateStrategy(strategy("over", { maxLeverage: DEFAULT_POLICY.maxLeverage + 0.1 }), DEFAULT_POLICY, NOW).eligible, false);
+  assert.equal(evaluateStrategy(strategy("share", { profitSharePct: DEFAULT_POLICY.maxProfitSharePct + 0.1 }), DEFAULT_POLICY, NOW).eligible, false);
+});
+
+test("equal-score ranking is deterministic regardless of input order", () => {
+  const a = strategy("aaa"), b = strategy("bbb");
+  assert.deepEqual(rankStrategies([a, b], DEFAULT_POLICY, NOW).map((e) => e.strategyId), ["aaa", "bbb"]);
+  assert.deepEqual(rankStrategies([b, a], DEFAULT_POLICY, NOW).map((e) => e.strategyId), ["aaa", "bbb"]);
+});
+
 test("scoring weights are configurable", () => {
   const s = strategy("s");
   const a = evaluateStrategy(s, DEFAULT_POLICY, NOW, { netReturn: 100, drawdown: 0, riskAdjusted: 0, consistency: 0, history: 0, dataQuality: 0 });

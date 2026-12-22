@@ -30,7 +30,8 @@ export type StrategyEvaluation = {
   volatilityPct: number | null;
 };
 
-const clamp = (x: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, x));
+const clamp = (x: number, lo = 0, hi = 100) => Number.isFinite(x) ? Math.max(lo, Math.min(hi, x)) : lo;
+const finite = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 
 export function netSeriesReturns(strategy: Strategy): number[] | null {
   const s = strategy.series;
@@ -52,9 +53,36 @@ function rollingPositiveShare(returns: number[], window: number): number | null 
 
 export type EvaluateOptions = { /** Simulation lab only: score simulated data instead of rejecting it. */ allowSimulated?: boolean };
 
+function invalidInputReasons(strategy: Strategy, weights: ScoringWeights, now: Date): string[] {
+  const reasons: string[] = [];
+  const w = Object.values(weights);
+  if (w.some((x) => !finite(x) || x < 0) || w.reduce((a, x) => a + (finite(x) ? x : 0), 0) <= 0) reasons.push("Invalid numeric input: scoring weights must be finite, non-negative, and total more than zero.");
+  if (strategy.maxLeverage !== null && (!finite(strategy.maxLeverage) || strategy.maxLeverage < 0)) reasons.push("Invalid numeric input: leverage must be finite and non-negative, or unknown.");
+  if (strategy.profitSharePct !== null && (!finite(strategy.profitSharePct) || strategy.profitSharePct < 0 || strategy.profitSharePct > 100)) reasons.push("Invalid numeric input: profit share must be finite and between 0% and 100%, or unknown.");
+  const s = strategy.series;
+  if (s) {
+    if (s.dates.length !== s.returns.length) reasons.push("Invalid numeric input: series dates and returns lengths differ.");
+    if (s.returns.some((r) => !finite(r) || r <= -1)) reasons.push("Invalid numeric input: every return must be finite and greater than -100%.");
+    const times = s.dates.map((d) => Date.parse(d));
+    if (times.some((x) => !Number.isFinite(x))) reasons.push("Invalid numeric input: series contains an invalid date.");
+    else {
+      if (times.some((x, i) => i > 0 && x <= times[i - 1])) reasons.push("Invalid numeric input: series dates must be strictly increasing.");
+      if (times.some((x) => x > now.getTime() + 86_400_000)) reasons.push("Series contains future-dated returns; refresh it from the provider first.");
+    }
+  }
+  for (const o of strategy.observations) {
+    if (!finite(o.confidence) || o.confidence < 0 || o.confidence > 1 || Object.values(o.values).some((v) => v !== undefined && !finite(v))) {
+      reasons.push("Invalid numeric input: observation values and confidence must be finite (confidence 0..1).");
+      break;
+    }
+  }
+  return reasons;
+}
+
 export function evaluateStrategy(strategy: Strategy, policy: RiskPolicy, now: Date, weights: ScoringWeights = DEFAULT_WEIGHTS, options: EvaluateOptions = {}): StrategyEvaluation {
   const flags = assessQuality(strategy, now, policy.staleAfterHours);
-  const confidence = dataConfidence(strategy);
+  const rawConfidence = dataConfidence(strategy);
+  const confidence = finite(rawConfidence) ? clamp(rawConfidence, 0, 1) : 0;
   const simulated = isSimulated(strategy);
   const s = strategy.series;
   const netR = netSeriesReturns(strategy);
@@ -63,7 +91,7 @@ export function evaluateStrategy(strategy: Strategy, policy: RiskPolicy, now: Da
   const obs = latestObservation(strategy);
   const missing: string[] = [];
   const penalties: string[] = [];
-  const ineligible: string[] = [];
+  const ineligible: string[] = invalidInputReasons(strategy, weights, now);
 
   // Prefer history-derived figures; fall back to the latest recorded summary (lower confidence).
   const maxDd = net?.maxDrawdownPct ?? obs?.values.maxDrawdownPct ?? null;
@@ -100,8 +128,8 @@ export function evaluateStrategy(strategy: Strategy, policy: RiskPolicy, now: Da
   components.push({ key: "dataQuality", label: "Data quality", weight: weights.dataQuality, points: Math.round(confidence * 100), explanation: `Confidence ${Math.round(confidence * 100)}% based on the best available source.` });
 
   // Missing components score zero: absence of evidence is not treated as average performance.
-  const totalWeight = components.reduce((a, c) => a + c.weight, 0) || 1;
-  let score = components.reduce((a, c) => a + (c.points ?? 0) * c.weight, 0) / totalWeight;
+  const totalWeight = components.reduce((a, c) => a + (finite(c.weight) && c.weight > 0 ? c.weight : 0), 0) || 1;
+  let score = components.reduce((a, c) => a + (finite(c.points) ? c.points : 0) * (finite(c.weight) && c.weight > 0 ? c.weight : 0), 0) / totalWeight;
 
   const flagCodes = new Set(flags.map((f) => f.code));
   if (flagCodes.has("extreme_periods")) { score -= 10; penalties.push("-10: extreme single-period moves."); }
@@ -119,6 +147,8 @@ export function evaluateStrategy(strategy: Strategy, policy: RiskPolicy, now: Da
     penalties.push(`Capped at 40: leverage ${strategy.maxLeverage}x exceeds your ${policy.maxLeverage}x limit.`);
     ineligible.push(`Leverage ${strategy.maxLeverage}x exceeds limit ${policy.maxLeverage}x.`);
   }
+  if (strategy.maxLeverage === null) ineligible.push("Leverage is unknown; record the trader's maximum leverage before allocating.");
+  if (s?.basis === "gross" && strategy.profitSharePct === null) { ineligible.push("Profit share is unknown on a gross series; net return cannot be verified."); missing.push("profit share"); }
   if (strategy.profitSharePct !== null && strategy.profitSharePct > policy.maxProfitSharePct) ineligible.push(`Profit share ${strategy.profitSharePct}% exceeds limit ${policy.maxProfitSharePct}%.`);
   if (!s) ineligible.push("No return history recorded; summary figures alone are not enough to allocate capital.");
   else if (points < policy.minHistoryPoints) ineligible.push(`History has ${points} periods; policy requires ${policy.minHistoryPoints}.`);
@@ -156,9 +186,10 @@ export function evaluateStrategy(strategy: Strategy, policy: RiskPolicy, now: Da
   };
 }
 
-/** Ranks by score, with eligible candidates first. */
+/** Ranks eligible first, then score; ties break by confidence, history points, then strategyId. */
 export function rankStrategies(strategies: Strategy[], policy: RiskPolicy, now: Date, weights?: ScoringWeights, options: EvaluateOptions = {}) {
   return strategies
-    .map((s) => evaluateStrategy(s, policy, now, weights, options))
-    .sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score);
+    .map((s) => ({ evaluation: evaluateStrategy(s, policy, now, weights, options), history: s.series?.returns.length ?? 0 }))
+    .sort((a, b) => Number(b.evaluation.eligible) - Number(a.evaluation.eligible) || b.evaluation.score - a.evaluation.score || b.evaluation.confidence - a.evaluation.confidence || b.history - a.history || a.evaluation.strategyId.localeCompare(b.evaluation.strategyId))
+    .map((x) => x.evaluation);
 }
