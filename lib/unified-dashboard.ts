@@ -201,6 +201,8 @@ export type WatchlistEntry = Scorecard & {
   url: string;
   verdictLabel: string;
   leverageLabel: string | null;
+  // Verified minimum total copy amount in USDT; null until checked in venue.
+  minCopyUsdt: number | null;
   note: string;
 };
 
@@ -223,7 +225,8 @@ export const phase2Watchlist: WatchlistEntry[] = [
     activeDays: 39,
     profitSharePct: 11,
     verdictLabel: "watch",
-    note: "Cleanest risk profile; fails 90+ days. Min copy unverified — verify before any $10 test.",
+    minCopyUsdt: 200,
+    note: "Cleanest risk profile; fails 90+ days. Min copy verified 2026-12-22: 200 USDT total in both modes — $10 test not possible on Bitget (10 USDT is only the per-order margin floor). Watchlist until capital stage.",
   },
   {
     leader: "OnePercentMan",
@@ -241,6 +244,7 @@ export const phase2Watchlist: WatchlistEntry[] = [
     activeDays: 29,
     profitSharePct: 0,
     verdictLabel: "watch",
+    minCopyUsdt: null,
     note: "Fits risk/pairs/share but only 29 days, tiny AUM. Min copy unverified.",
   },
   {
@@ -259,6 +263,7 @@ export const phase2Watchlist: WatchlistEntry[] = [
     activeDays: 134,
     profitSharePct: 10,
     verdictLabel: "watch",
+    minCopyUsdt: null,
     note: "90+ days and low share, but extreme ROI/100% win, multi-asset, 45x in recent history. Min copy unverified.",
   },
   {
@@ -277,6 +282,7 @@ export const phase2Watchlist: WatchlistEntry[] = [
     activeDays: 1327,
     profitSharePct: 0,
     verdictLabel: "pass (benchmark)",
+    minCopyUsdt: null,
     note: "Benchmark pass subject to eligibility and min deposit (not shown pre-connect). Past-month APR 8%, TVL $135M, 4-day lockup, not BTC/ETH-only.",
   },
   {
@@ -295,6 +301,7 @@ export const phase2Watchlist: WatchlistEntry[] = [
     activeDays: 485,
     profitSharePct: 10,
     verdictLabel: "watch",
+    minCopyUsdt: null,
     note: "Best BTC-focused candidate; drawdown above 10%, 20x setting can ramp. Leader holds 22.4% of TVL. Eligibility/min unverified.",
   },
   {
@@ -313,6 +320,7 @@ export const phase2Watchlist: WatchlistEntry[] = [
     activeDays: 239,
     profitSharePct: null,
     verdictLabel: "watch",
+    minCopyUsdt: null,
     note: "BTC recent, 239 days. Drawdown/share/follower PnL/min blank — region-blocked, verify from eligible account.",
   },
 ];
