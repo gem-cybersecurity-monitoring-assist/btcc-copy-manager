@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import {
   exampleScorecard,
   journalSummary,
+  phase2Watchlist,
+  phase2WatchlistAsOf,
   preparedLeader,
   scorecardVerdict,
   testRule,
@@ -186,6 +188,68 @@ export function UnifiedDashboard() {
               <td>{fmt(exampleScorecard.profitSharePct, "%")}</td>
               <td>{verdict.verdict}</td>
             </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <section className="cc-section-head">
+        <div>
+          <h2>Phase 2 watchlist</h2>
+          <p className="cc-lead">
+            Bitget / OKX / Hyperliquid leaders scored {phase2WatchlistAsOf}.
+            Nothing followed or funded; unknown fields stay blank and min-copy
+            amounts are unverified until checked in venue.
+          </p>
+        </div>
+      </section>
+      <div className="cc-data-table">
+        <table>
+          <caption>Phase 2 watchlist ({phase2WatchlistAsOf})</caption>
+          <thead>
+            <tr>
+              <th>Leader</th>
+              <th>ROI 30d</th>
+              <th>Win rate</th>
+              <th>Max drawdown</th>
+              <th>Leverage</th>
+              <th>Follower PnL</th>
+              <th>Active days</th>
+              <th>Profit share</th>
+              <th>Verdict</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            {phase2Watchlist.map((entry) => (
+              <tr key={`${entry.venue}-${entry.leader}`}>
+                <td>
+                  {entry.venue} ·{" "}
+                  <a href={entry.url} target="_blank" rel="noreferrer">
+                    {entry.leader}
+                  </a>
+                </td>
+                <td>{fmt(entry.roi30dPct, "%")}</td>
+                <td>{fmt(entry.winRatePct, "%")}</td>
+                <td>{fmt(entry.maxDrawdownPct, "%")}</td>
+                <td>{entry.leverageLabel ?? fmt(entry.leverageMax, "x")}</td>
+                <td>{fmt(entry.followerPnlUsdt, " USDT")}</td>
+                <td>{fmt(entry.activeDays)}</td>
+                <td>{fmt(entry.profitSharePct, "%")}</td>
+                <td>
+                  <span
+                    className={
+                      "cc-pill " +
+                      (entry.verdictLabel.startsWith("pass")
+                        ? "cc-pill-safe"
+                        : "cc-pill-muted")
+                    }
+                  >
+                    {entry.verdictLabel}
+                  </span>
+                </td>
+                <td>{entry.note}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
