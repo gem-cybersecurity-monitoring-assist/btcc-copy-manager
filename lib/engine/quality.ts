@@ -53,6 +53,7 @@ export function assessQuality(strategy: Strategy, now: Date, staleAfterHours: nu
     if (m.topPeriodsGainShare !== null && m.topPeriodsGainShare > 0.6 && s.returns.length >= 20) {
       flags.push({ code: "concentrated_gains", severity: "warning", message: `${Math.round(m.topPeriodsGainShare * 100)}% of gains came from the 5 best periods; results may depend on a few trades.` });
     }
+    if (s.dates.some((d) => Date.parse(d) > now.getTime() + 86_400_000)) flags.push({ code: "future_series", severity: "critical", message: "Return history contains future-dated periods; refresh it from the provider." });
     const last = s.dates[s.dates.length - 1];
     if (last && (now.getTime() - Date.parse(last)) / 3_600_000 > Math.max(staleAfterHours, s.frequency === "weekly" ? 24 * 9 : 48)) {
       flags.push({ code: "stale_series", severity: "warning", message: `Latest return is from ${last}; history is out of date.` });
@@ -69,7 +70,7 @@ export function assessQuality(strategy: Strategy, now: Date, staleAfterHours: nu
   if (obs?.values.roiPct !== undefined && obs.values.periodDays !== undefined && obs.values.periodDays <= 30 && obs.values.roiPct > 50) {
     flags.push({ code: "roi_spike", severity: "warning", message: `${obs.values.roiPct}% ROI over ${obs.values.periodDays} days is a short-term spike, not evidence of a durable edge.` });
   }
-  if (strategy.maxLeverage === null) flags.push({ code: "unknown_leverage", severity: "info", message: "Leverage not recorded." });
+  if (strategy.maxLeverage === null) flags.push({ code: "unknown_leverage", severity: "warning", message: "Leverage not recorded; strategy is ineligible until it is recorded." });
   return flags;
 }
 
