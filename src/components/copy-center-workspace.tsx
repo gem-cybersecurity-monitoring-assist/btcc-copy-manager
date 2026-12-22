@@ -1363,6 +1363,15 @@ export function CopyCenterWorkspace({
               </div>
             </section>
             <section className="cc-step-grid">
+              <a href="/copy-center/unified">
+                <WorkspaceIcon name="overview" />
+                <strong>Unified dashboard</strong>
+                <p>
+                  Venues, leaders, caps, trader scorecard and the 20-trade
+                  journal gate in one personal planning view.
+                </p>
+                <span className="cc-step-link">Open unified dashboard →</span>
+              </a>
               <a href="/copy-center/positions">
                 <WorkspaceIcon name="portfolio" />
                 <strong>Positions and approvals</strong>
