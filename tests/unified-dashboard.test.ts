@@ -4,6 +4,8 @@ import test from "node:test";
 import {
   exampleScorecard,
   journalSummary,
+  phase2Watchlist,
+  phase2WatchlistAsOf,
   preparedLeader,
   scorecardVerdict,
   venueCards,
@@ -56,6 +58,35 @@ test("scorecard hard gates reject negative follower PnL and high leverage", () =
   );
   // Unknown drawdown can never pass; it stays watch.
   assert.equal(scorecardVerdict(exampleScorecard).verdict, "watch");
+});
+
+test("phase 2 watchlist is dated, linked and keeps unknowns blank", () => {
+  assert.equal(phase2WatchlistAsOf, "2026-12-22");
+  assert.deepEqual(
+    phase2Watchlist.map((e) => `${e.venue}:${e.leader}:${e.verdictLabel}`),
+    [
+      "Bitget:Hedge-Trader:watch",
+      "Bitget:OnePercentMan:watch",
+      "Bitget:盗野:watch",
+      "Hyperliquid:HLP:pass (benchmark)",
+      "Hyperliquid:+convexity:watch",
+      "OKX:huge77788:watch",
+    ],
+  );
+  for (const entry of phase2Watchlist) assert.match(entry.url, /^https:\/\//);
+  const hedge = phase2Watchlist[0];
+  assert.equal(hedge.maxDrawdownPct, 1.15);
+  assert.equal(hedge.activeDays, 39);
+  assert.match(hedge.note, /Min copy unverified/);
+  // Region-blocked OKX fields stay unknown, never invented.
+  const okx = phase2Watchlist[5];
+  assert.equal(okx.maxDrawdownPct, null);
+  assert.equal(okx.followerPnlUsdt, null);
+  assert.equal(okx.profitSharePct, null);
+  assert.equal(scorecardVerdict(okx).verdict, "watch");
+  // Short-history Bitget leaders can never pass the 90-day gate.
+  assert.equal(scorecardVerdict(hedge).verdict, "watch");
+  assert.equal(scorecardVerdict(phase2Watchlist[1]).verdict, "watch");
 });
 
 test("journal summary counts toward the 20-trade review gate", () => {

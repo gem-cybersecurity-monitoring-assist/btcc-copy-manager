@@ -192,6 +192,131 @@ export const exampleScorecard: Scorecard = {
   profitSharePct: 10,
 };
 
+// Phase 2 leader scoring, researched 2026-12-22 (Bitget / OKX / Hyperliquid).
+// Planning data only: nothing followed, copied or funded. Unknown fields stay
+// null (blank in UI), never invented. Verdicts follow the same hard gates as
+// scorecardVerdict; entries whose leverage is a venue setting rather than
+// realised exposure keep leverageMax null and explain it in the note.
+export type WatchlistEntry = Scorecard & {
+  url: string;
+  verdictLabel: string;
+  leverageLabel: string | null;
+  note: string;
+};
+
+export const phase2WatchlistAsOf = "2026-12-22";
+
+export const phase2Watchlist: WatchlistEntry[] = [
+  {
+    leader: "Hedge-Trader",
+    venue: "Bitget",
+    url: "https://www.bitget.com/copy-trading/futures-trader/1505347799685296128",
+    roi30dPct: 11.98,
+    winRatePct: 80,
+    maxDrawdownPct: 1.15,
+    sharpe: null,
+    sortino: null,
+    calmar: null,
+    leverageMax: 5,
+    leverageLabel: "5x recent",
+    followerPnlUsdt: 7574.26,
+    activeDays: 39,
+    profitSharePct: 11,
+    verdictLabel: "watch",
+    note: "Cleanest risk profile; fails 90+ days. Min copy unverified — verify before any $10 test.",
+  },
+  {
+    leader: "OnePercentMan",
+    venue: "Bitget",
+    url: "https://www.bitget.com/copy-trading/futures-trader/1508805852195745792",
+    roi30dPct: 16.36,
+    winRatePct: 93.93,
+    maxDrawdownPct: 2.62,
+    sharpe: null,
+    sortino: null,
+    calmar: null,
+    leverageMax: 10,
+    leverageLabel: "10x",
+    followerPnlUsdt: 220.41,
+    activeDays: 29,
+    profitSharePct: 0,
+    verdictLabel: "watch",
+    note: "Fits risk/pairs/share but only 29 days, tiny AUM. Min copy unverified.",
+  },
+  {
+    leader: "盗野",
+    venue: "Bitget",
+    url: "https://www.bitget.com/copy-trading/futures-trader/1471101878518808576",
+    roi30dPct: 260.39,
+    winRatePct: 100,
+    maxDrawdownPct: 5.79,
+    sharpe: null,
+    sortino: null,
+    calmar: null,
+    leverageMax: null,
+    leverageLabel: "1–5x recent, 45x late Nov",
+    followerPnlUsdt: 4172.48,
+    activeDays: 134,
+    profitSharePct: 10,
+    verdictLabel: "watch",
+    note: "90+ days and low share, but extreme ROI/100% win, multi-asset, 45x in recent history. Min copy unverified.",
+  },
+  {
+    leader: "HLP",
+    venue: "Hyperliquid",
+    url: "https://app.hyperliquid.xyz/vaults/0xdfc24b077bc1425ad1dea75bcb6f8158e10df303",
+    roi30dPct: null,
+    winRatePct: null,
+    maxDrawdownPct: 5.68,
+    sharpe: null,
+    sortino: null,
+    calmar: null,
+    leverageMax: null,
+    leverageLabel: "mixed 5–20x",
+    followerPnlUsdt: null,
+    activeDays: 1327,
+    profitSharePct: 0,
+    verdictLabel: "pass (benchmark)",
+    note: "Benchmark pass subject to eligibility and min deposit (not shown pre-connect). Past-month APR 8%, TVL $135M, 4-day lockup, not BTC/ETH-only.",
+  },
+  {
+    leader: "+convexity",
+    venue: "Hyperliquid",
+    url: "https://app.hyperliquid.xyz/vaults/0x5661a070eb13c7c55ac3210b2447d4bea426cbf5",
+    roi30dPct: null,
+    winRatePct: null,
+    maxDrawdownPct: 12.16,
+    sharpe: null,
+    sortino: null,
+    calmar: null,
+    leverageMax: null,
+    leverageLabel: "20x setting, ~0.01x gross",
+    followerPnlUsdt: null,
+    activeDays: 485,
+    profitSharePct: 10,
+    verdictLabel: "watch",
+    note: "Best BTC-focused candidate; drawdown above 10%, 20x setting can ramp. Leader holds 22.4% of TVL. Eligibility/min unverified.",
+  },
+  {
+    leader: "huge77788",
+    venue: "OKX",
+    url: "https://www.okx.com/copy-trading/account/37D18BE54F98F099",
+    roi30dPct: 51.61,
+    winRatePct: 50.55,
+    maxDrawdownPct: null,
+    sharpe: null,
+    sortino: null,
+    calmar: null,
+    leverageMax: 10,
+    leverageLabel: "10x",
+    followerPnlUsdt: null,
+    activeDays: 239,
+    profitSharePct: null,
+    verdictLabel: "watch",
+    note: "BTC recent, 239 days. Drawdown/share/follower PnL/min blank — region-blocked, verify from eligible account.",
+  },
+];
+
 export type JournalEntry = {
   id: string;
   date: string;
