@@ -96,6 +96,8 @@ export function GemCryptoDesk() {
         <article className="card" id="support"><span>SUPPORT</span><h3>Support / Security</h3><p>Official links only. Report impersonators. Admins never DM first.</p><strong>Hands to Desk</strong></article>
       </section>
 
+      <section className="panel" id="terms"><h2>Terms, privacy and risk</h2><p>Education and tools only, not financial advice. Crypto is volatile; you can lose money. Test with $10 first, understand before scaling. GEM may earn affiliate commission; rebate terms publish only after broker confirmation. No custody, no public auto-copy, no guaranteed profit. Privacy: collect only what ledger/support needs; never seed phrase, private key, password or OTP.</p></section>
+
       <section aria-labelledby="receipts">
         <h2 id="receipts">Receipts and proof</h2>
         <div className="grid">
