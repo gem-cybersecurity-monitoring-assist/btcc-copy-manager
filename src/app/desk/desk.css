@@ -1,0 +1,15 @@
+.desk{max-width:1180px;margin:0 auto;padding:32px 20px 64px;color:#0f172a;font-family:Inter,system-ui,sans-serif}
+.desk-hero{background:linear-gradient(135deg,#071a33,#0b3b5e);color:white;border-radius:28px;padding:42px;box-shadow:0 24px 60px rgba(7,26,51,.25)}
+.eyebrow{letter-spacing:.16em;text-transform:uppercase;color:#7dd3fc;font-weight:700}
+.desk h1{font-size:clamp(42px,7vw,76px);line-height:.95;margin:12px 0}
+.lede{font-size:20px;max-width:760px;color:#dbeafe}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0}
+.actions a{background:#facc15;color:#111827;padding:12px 18px;border-radius:999px;font-weight:800;text-decoration:none}
+.disclosure{color:#bfdbfe}
+.desk section{margin-top:42px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card,.panel{background:white;border:1px solid #dbeafe;border-radius:20px;padding:20px;box-shadow:0 10px 30px rgba(15,23,42,.06)}
+.card span{color:#0284c7;font-weight:800}.card strong{color:#0369a1}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+label{display:block;margin:14px 0;font-weight:700}input{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #cbd5e1;border-radius:12px}
+.chain{background:#eff6ff;padding:14px;border-radius:12px;font-weight:800;color:#075985}
+@media(max-width:640px){.desk-hero{padding:28px}.desk{padding:18px 14px 48px}}
