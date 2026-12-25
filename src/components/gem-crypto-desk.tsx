@@ -25,6 +25,8 @@ const receipts = [
 export function GemCryptoDesk() {
   const [parent, setParent] = useState("GEMROOT");
   const [child, setChild] = useState("");
+  const [dd,setDd]=useState(""); const [lev,setLev]=useState(""); const [fp,setFp]=useState("");
+  const verdict = (!dd||!lev||!fp) ? "WATCH — unknown risk blocks eligible" : (Number(dd)<=20 && Number(lev)<=10 && Number(fp)>0) ? "PASS — Guardian $10 cap, TP60/SL30" : "REJECT — risk too high";
   const chain = useMemo(() => [parent || "GEMROOT", child || "CHILD-CODE", "USER"].join(" → "), [parent, child]);
   return (
     <div className="desk">
@@ -97,6 +99,8 @@ export function GemCryptoDesk() {
       </section>
 
       <section className="panel" id="terms"><h2>Terms, privacy and risk</h2><p>Education and tools only, not financial advice. Crypto is volatile; you can lose money. Test with $10 first, understand before scaling. GEM may earn affiliate commission; rebate terms publish only after broker confirmation. No custody, no public auto-copy, no guaranteed profit. Privacy: collect only what ledger/support needs; never seed phrase, private key, password or OTP.</p></section>
+
+      <section className="panel"><h2>Scorecard + Guardian check</h2><label>Drawdown %<input value={dd} onChange={e=>setDd(e.target.value)} placeholder="unknown"/></label><label>Leverage x<input value={lev} onChange={e=>setLev(e.target.value)} placeholder="unknown"/></label><label>Follower PnL USDT<input value={fp} onChange={e=>setFp(e.target.value)} placeholder="unknown"/></label><p className="chain">{verdict}</p><p>Guardian: $10 max, BTCUSDT first, copy-ongoing OFF, Auto Update OFF, kill switch.</p></section>
 
       <section aria-labelledby="receipts">
         <h2 id="receipts">Receipts and proof</h2>
