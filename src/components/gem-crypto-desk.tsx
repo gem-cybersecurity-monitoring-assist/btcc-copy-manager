@@ -1,0 +1,83 @@
+"use client";
+import { useMemo, useState } from "react";
+
+const pages = [
+  ["Desk", "Branded home, security protocol, official links", "Start"],
+  ["Start", "$10 test, test and understand first, disclosure", "Signal"],
+  ["Signal", "Crypto Signal Bot: market, confidence, regime, no-trade", "Scorecard"],
+  ["Scorecard", "Trader drawdown, leverage, follower PnL; unknown blocks", "Guardian"],
+  ["Guardian", "$10 cap, TP/SL, max margin, kill switch", "Venue"],
+  ["Venue", "BTCC, Bitget, MT5, Coinbase/Base, Invo, Phantom, Farcaster", "Journal"],
+  ["Journal", "Proof League, fees, funding, profit-share, losers shown", "Rebate"],
+  ["Rebate", "Root code, child code, override, receipt ledger", "Promoter"],
+  ["Promoter", "User link, agent link, country captains, referral chain", "Desk"],
+  ["Learn", "7-day risk academy, graduation boost", "Proof League"],
+  ["Support", "Security help, impersonator report, official links", "Desk"],
+  ["Admin", "Leonard only: approvals, audit log, kill switch", "Guardian"],
+] as const;
+
+const receipts = [
+  { id: "BTCC-COMMISSION-2026", source: "BTCC settlement", amount: "3.70 USDT", status: "Verified commission earned" },
+  { id: "PAPER-2026-12-25", source: "Paper journal", amount: "-1.89 USDT", status: "3 open, 0 closed, test money only" },
+  { id: "HAOGOU-MIRROR", source: "Virtual $10 mirror", amount: "10.00 USDT", status: "0/20 closed, balance unchanged" },
+];
+
+export function GemCryptoDesk() {
+  const [parent, setParent] = useState("GEMROOT");
+  const [child, setChild] = useState("");
+  const chain = useMemo(() => [parent || "GEMROOT", child || "CHILD-CODE", "USER"].join(" → "), [parent, child]);
+  return (
+    <div className="desk">
+      <header className="desk-hero">
+        <p className="eyebrow">GEM Cybersecurity-Monitoring Assist</p>
+        <h1>GEM Crypto Desk</h1>
+        <p className="lede">Unified online crypto platform. Mitigate risk of losing. Test and understand first. $10 start, genuine rebate benefit, no false-hope hook.</p>
+        <div className="actions">
+          <a href="/copy-center/unified">Open Copy Center</a>
+          <a href="https://partner.btcc.com/us/c/7PSOT6">BTCC user link</a>
+          <a href="https://partner.btcc.com/us/b/7PSOT6">BTCC agent link</a>
+        </div>
+        <p className="disclosure">Affiliate disclosure: GEM may earn commission. No custody, no guaranteed profit, no public auto-copy.</p>
+      </header>
+
+      <section aria-labelledby="flow">
+        <h2 id="flow">One-dimension automated flow</h2>
+        <div className="grid">
+          {pages.map(([name, job, next], i) => (
+            <article className="card" key={name}>
+              <span>{String(i + 1).padStart(2, "0")}</span>
+              <h3>{name}</h3><p>{job}</p><strong>Hands to {next}</strong>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="split">
+        <article className="panel">
+          <h2>Root promo code</h2>
+          <p>Your code is root. Child code spreads, parent override and root override stay recorded. Child codes are created only inside GEM ledger and cannot detach.</p>
+          <label>Root code<input value={parent} onChange={(e) => setParent(e.target.value.toUpperCase())} /></label>
+          <label>Child code<input value={child} placeholder="PROMOTER1" onChange={(e) => setChild(e.target.value.toUpperCase())} /></label>
+          <p className="chain">{chain}</p>
+        </article>
+        <article className="panel">
+          <h2>Security infrastructure</h2>
+          <ul>
+            <li>Admins never DM first; never ask seed, private key, password or OTP.</li>
+            <li>Read-only first, least-privilege bots, official pinned links only.</li>
+            <li>Unknown risk blocks eligible. Audit log, kill switch, backup admin.</li>
+            <li>Privacy protection, anti-impersonator, incident response.</li>
+          </ul>
+        </article>
+      </section>
+
+      <section aria-labelledby="receipts">
+        <h2 id="receipts">Receipts and proof</h2>
+        <div className="grid">
+          {receipts.map((r) => <article className="card" key={r.id}><span>{r.id}</span><h3>{r.amount}</h3><p>{r.source}</p><strong>{r.status}</strong></article>)}
+        </div>
+        <p>Receipt rule: source record first, publish second. No invented receipt.</p>
+      </section>
+    </div>
+  );
+}
