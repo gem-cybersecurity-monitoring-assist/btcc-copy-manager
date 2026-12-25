@@ -106,6 +106,8 @@ export function GemCryptoDesk() {
         {[["BTCC","Affiliate verified, copy prepared, not activated"],["Bitget","Read-only verified, $0.32 equity last check"],["MT5","Saved profile, bridge not live"],["Coinbase/Base","allianceforward.base.eth monitoring"],["Invo","@crispybotcharger monitoring"],["Phantom","Monitoring only"],["Farcaster","Discovery monitoring only"]].map(([n,st])=><article className="card" key={n}><span>VENUE</span><h3>{n}</h3><p>{st}</p><strong>Hands to Journal</strong></article>)}
       </section>
 
+      <section className="panel"><h2>Journal / Proof League</h2><p>Paper journal: 3 open, 0 closed, -1.89 USDT net entry costs + funding, exit costs uncharged. 好犬 mirror: 0/20 closed, virtual 10 USDT unchanged.</p><p>Proof gate: 20 closed trades net positive after fees, funding, profit-share + Leonard review before scale.</p></section>
+
       <section aria-labelledby="receipts">
         <h2 id="receipts">Receipts and proof</h2>
         <div className="grid">
