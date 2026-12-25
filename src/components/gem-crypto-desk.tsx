@@ -88,6 +88,14 @@ export function GemCryptoDesk() {
         <p>Status: draft system built; daily note publishes only after Leonard approval.</p>
       </section>
 
+      <section className="grid" aria-label="Public pages">
+        <article className="card" id="start"><span>START</span><h3>Start Here</h3><p>$10 test. Test and understand first. Affiliate disclosure. No custody.</p><strong>Hands to Signal</strong></article>
+        <article className="card" id="learn"><span>LEARN</span><h3>Academy</h3><p>7-day risk course: economy, liquidity, liquidation, sizing, journal.</p><strong>Hands to Proof League</strong></article>
+        <article className="card" id="scorecard"><span>SCORECARD</span><h3>Trader Scorecard</h3><p>Drawdown, leverage, follower PnL, consistency. Unknown risk blocks eligible.</p><strong>Hands to Guardian</strong></article>
+        <article className="card" id="proof"><span>PROOF</span><h3>Proof League</h3><p>20 closed trades, fees, funding, profit-share, losers shown, receipts first.</p><strong>Hands to Rebate</strong></article>
+        <article className="card" id="support"><span>SUPPORT</span><h3>Support / Security</h3><p>Official links only. Report impersonators. Admins never DM first.</p><strong>Hands to Desk</strong></article>
+      </section>
+
       <section aria-labelledby="receipts">
         <h2 id="receipts">Receipts and proof</h2>
         <div className="grid">
