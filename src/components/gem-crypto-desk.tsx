@@ -33,7 +33,7 @@ export function GemCryptoDesk() {
         <h1>GEM Crypto Desk</h1>
         <p className="lede">Unified online crypto platform. Mitigate risk of losing. Test and understand first. $10 start, genuine rebate benefit, no false-hope hook.</p>
         <div className="actions">
-          <a href="/copy-center/unified">Open Copy Center</a>
+          <a href="/copy-center/unified">Open Copy Center</a><a href="#start">Start</a><a href="#scorecard">Scorecard</a><a href="#proof">Proof</a><a href="#terms">Terms</a><a href="/desk/admin">Admin</a>
           <a href="https://partner.btcc.com/us/c/7PSOT6">BTCC user link</a>
           <a href="https://partner.btcc.com/us/b/7PSOT6">BTCC agent link</a>
         </div>
