@@ -12,3 +12,4 @@ async function call(path: string, init: RequestInit = {}) {
 }
 export const listDesk = (table: DeskTable) => call(`/rest/v1/${table}?select=*&order=created_at.desc&limit=100`);
 export const insertDesk = (table: DeskTable, row: Record<string, unknown>) => call(`/rest/v1/${table}`, { method: "POST", body: JSON.stringify(row) });
+export const updateDesk = (table: DeskTable, id: string, row: Record<string, unknown>) => call(`/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(row) });
