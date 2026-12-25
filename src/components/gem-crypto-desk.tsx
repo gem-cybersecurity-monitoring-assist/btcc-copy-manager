@@ -102,6 +102,10 @@ export function GemCryptoDesk() {
 
       <section className="panel"><h2>Scorecard + Guardian check</h2><label>Drawdown %<input value={dd} onChange={e=>setDd(e.target.value)} placeholder="unknown"/></label><label>Leverage x<input value={lev} onChange={e=>setLev(e.target.value)} placeholder="unknown"/></label><label>Follower PnL USDT<input value={fp} onChange={e=>setFp(e.target.value)} placeholder="unknown"/></label><p className="chain">{verdict}</p><p>Guardian: $10 max, BTCUSDT first, copy-ongoing OFF, Auto Update OFF, kill switch.</p></section>
 
+      <section className="grid" aria-label="Venue status">
+        {[["BTCC","Affiliate verified, copy prepared, not activated"],["Bitget","Read-only verified, $0.32 equity last check"],["MT5","Saved profile, bridge not live"],["Coinbase/Base","allianceforward.base.eth monitoring"],["Invo","@crispybotcharger monitoring"],["Phantom","Monitoring only"],["Farcaster","Discovery monitoring only"]].map(([n,st])=><article className="card" key={n}><span>VENUE</span><h3>{n}</h3><p>{st}</p><strong>Hands to Journal</strong></article>)}
+      </section>
+
       <section aria-labelledby="receipts">
         <h2 id="receipts">Receipts and proof</h2>
         <div className="grid">
