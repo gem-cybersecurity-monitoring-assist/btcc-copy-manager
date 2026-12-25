@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { withSentinelOwner } from "../../../../lib/sentinel-owner.ts";
-import { insertDesk, listDesk, type DeskTable } from "../../../../../lib/desk-ledger-store.ts";
+import { insertDesk, listDesk, updateDesk, type DeskTable } from "../../../../../lib/desk-ledger-store.ts";
 export const runtime = "nodejs";
 const TABLES: Record<string, DeskTable> = { codes: "gem_promo_codes", receipts: "gem_rebate_receipts", notes: "gem_market_economy_notes" };
 const FIELDS: Record<DeskTable, string[]> = {
@@ -24,6 +24,20 @@ export async function POST(request: NextRequest) {
       for (const f of FIELDS[table]) if (input.row[f] !== undefined) row[f] = input.row[f];
       if (!Object.keys(row).length) return ok({ error: "empty_row" }, 400);
       return ok({ inserted: await insertDesk(table, row) }, 201);
+    } catch (e) { return ok({ error: String(e) }, 503); }
+  }, { mutation: true });
+}
+export async function PATCH(request: NextRequest) {
+  return withSentinelOwner(request, async () => {
+    try {
+      const input = await request.json(); const table = TABLES[String(input?.kind ?? "")];
+      const status = String(input?.status ?? ""); const id = String(input?.id ?? "");
+      const allowed: Record<string,string[]> = { gem_rebate_receipts:["approved","paid","rejected","clawback"], gem_market_economy_notes:["approved","published"], gem_promo_codes:["active","paused","blocked"] };
+      if (!table || !id || !allowed[table]?.includes(status)) return ok({ error: "invalid_update" }, 400);
+      const row: Record<string,unknown> = { status };
+      if (status === "approved") row.approved_at = new Date().toISOString();
+      if (status === "paid") row.paid_at = new Date().toISOString();
+      return ok({ updated: await updateDesk(table, id, row) });
     } catch (e) { return ok({ error: String(e) }, 503); }
   }, { mutation: true });
 }

@@ -11,11 +11,13 @@ export function DeskAdmin() {
     const r = await fetch("/api/desk/ledger", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "codes", row: { code, parent_code: parent, root_code: "7PSOT6", status: "active" } }) });
     setMsg(r.ok ? `Child code ${code} created under ${parent}, root 7PSOT6.` : "Child code not created. Check owner sign-in / duplicate code."); if (r.ok) load();
   }
+  async function setStatus(kind:string,id:string,status:string){const r=await fetch("/api/desk/ledger",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind,id,status})});setMsg(r.ok?`${kind} ${status}.`:"Update failed. Check owner sign-in.");if(r.ok)load();}
   return <div className="desk"><header className="desk-hero"><p className="eyebrow">Leonard only</p><h1>Desk Admin Ledger</h1><p className="lede">{msg}</p></header>
   <section className="panel"><h2>Create child code</h2><label>Parent code<input value={parent} onChange={e=>setParent(e.target.value.toUpperCase())}/></label><label>Child code<input value={child} onChange={e=>setChild(e.target.value.toUpperCase())} placeholder="PROMOTER1"/></label><button onClick={createChild}>Create child code</button><p>Root stays 7PSOT6. Child cannot detach.</p></section>
   <section className="grid">
     <article className="card"><span>CODES</span><h3>{data.codes?.length ?? 0}</h3><p>{(data.codes||[]).map(c=>`${c.code} ← ${c.parent_code||"ROOT"}`).join(", ")||"None loaded"}</p></article>
     <article className="card"><span>RECEIPTS</span><h3>{data.receipts?.length ?? 0}</h3><p>{(data.receipts||[]).map(r=>`${r.receipt_id}: ${r.gross_commission_usdt} USDT`).join(", ")||"None loaded"}</p></article>
     <article className="card"><span>NOTES</span><h3>{data.notes?.length ?? 0}</h3><p>{(data.notes||[]).map(n=>`${n.note_date}: ${n.decision}/${n.status}`).join(", ")||"None loaded"}</p></article>
-  </section></div>;
+  </section>
+  <section className="panel"><h2>Approvals</h2>{(data.receipts||[]).map(r=><p key={r.id}>{r.receipt_id} — {r.status} <button onClick={()=>setStatus("receipts",r.id,"approved")}>Approve receipt</button> <button onClick={()=>setStatus("receipts",r.id,"paid")}>Mark paid</button></p>)}{(data.notes||[]).map(n=><p key={n.id}>{n.note_date} note — {n.status} <button onClick={()=>setStatus("notes",n.id,"approved")}>Approve note</button> <button onClick={()=>setStatus("notes",n.id,"published")}>Publish note</button></p>)}</section></div>;
 }
