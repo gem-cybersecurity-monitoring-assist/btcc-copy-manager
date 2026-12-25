@@ -108,6 +108,8 @@ export function GemCryptoDesk() {
 
       <section className="panel"><h2>Journal / Proof League</h2><p>Paper journal: 3 open, 0 closed, -1.89 USDT net entry costs + funding, exit costs uncharged. 好犬 mirror: 0/20 closed, virtual 10 USDT unchanged.</p><p>Proof gate: 20 closed trades net positive after fees, funding, profit-share + Leonard review before scale.</p></section>
 
+      <section className="split"><article className="panel"><h2>Promoter pack</h2><p>Share card carries root + child code. Promoter earns own share, parent override, root override always. First-trade check, caps, anti-fraud clawback.</p><p className="chain">GEMROOT 7PSOT6 → {child || "CHILD-CODE"} → USER</p></article><article className="panel"><h2>Country pack</h2><p>One unified core, country access/settings: language, rules, payment access, currency, income/economic notes, risk warnings. Nigeria first, then country captains.</p></article></section>
+
       <section aria-labelledby="receipts">
         <h2 id="receipts">Receipts and proof</h2>
         <div className="grid">
