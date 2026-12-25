@@ -82,6 +82,12 @@ export function GemCryptoDesk() {
         </article>
       </section>
 
+      <section className="panel">
+        <h2>Market Economy note</h2>
+        <p>Expert flow: economic situation → liquidity → liquidation risk → chart insight → trade / watch / no-trade. Country pack adds language, rules, payment access, currency and risk warnings.</p>
+        <p>Status: draft system built; daily note publishes only after Leonard approval.</p>
+      </section>
+
       <section aria-labelledby="receipts">
         <h2 id="receipts">Receipts and proof</h2>
         <div className="grid">
