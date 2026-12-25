@@ -96,6 +96,11 @@ export function GemCryptoDesk() {
         <article className="card" id="support"><span>SUPPORT</span><h3>Support / Security</h3><p>Official links only. Report impersonators. Admins never DM first.</p><strong>Hands to Desk</strong></article>
       </section>
 
+      <section className="split">
+        <article className="panel"><h2>Promoter pack</h2><p>Share card carries root + child code. Promoter earns own share, parent override, root override always. First-trade check, caps, anti-fraud clawback.</p><p className="chain">GEMROOT 7PSOT6 → {child || "CHILD-CODE"} → USER</p></article>
+        <article className="panel"><h2>Country pack</h2><p>One unified core, country access/settings: language, rules, payment access, currency, income/economic notes, risk warnings.</p><p>Nigeria first, then country captains.</p></article>
+      </section>
+
       <section aria-labelledby="receipts">
         <h2 id="receipts">Receipts and proof</h2>
         <div className="grid">
