@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 const pages = [
   ["Desk", "Branded home, security protocol, official links", "Start"],
   ["Start", "$10 test, test and understand first, disclosure", "Signal"],
-  ["Signal", "Crypto Signal Bot: market, confidence, regime, no-trade", "Scorecard"],
+  ["Signal", "Market Economy first: country economy, liquidity, liquidation, chart, confidence, no-trade", "Scorecard"],
   ["Scorecard", "Trader drawdown, leverage, follower PnL; unknown blocks", "Guardian"],
   ["Guardian", "$10 cap, TP/SL, max margin, kill switch", "Venue"],
   ["Venue", "BTCC, Bitget, MT5, Coinbase/Base, Invo, Phantom, Farcaster", "Journal"],
@@ -39,6 +39,17 @@ export function GemCryptoDesk() {
         </div>
         <p className="disclosure">Affiliate disclosure: GEM may earn commission. No custody, no guaranteed profit, no public auto-copy.</p>
       </header>
+
+      <section className="split" aria-label="Two engines">
+        <article className="panel">
+          <h2>Viral engine</h2>
+          <p>People recommending people: root code, child code, promoters, country captains, instant rebate receipt, share cards. Fast spread, genuine benefit.</p>
+        </article>
+        <article className="panel">
+          <h2>Asset-return engine</h2>
+          <p>Bring back assets and value in a given time: $10 test, Market Economy, scorecard, Guardian, Proof League, receipt and rebate. No false-hope hook.</p>
+        </article>
+      </section>
 
       <section aria-labelledby="flow">
         <h2 id="flow">One-dimension automated flow</h2>
