@@ -1,17 +1,20 @@
 import { NextRequest } from "next/server";
 import { withSentinelOwner } from "../../../../lib/sentinel-owner.ts";
-import { insertDesk, listDesk, updateDesk, type DeskTable } from "../../../../../lib/desk-ledger-store.ts";
+import { insertAudit, insertDesk, listAudit, listDesk, updateDesk, type DeskTable } from "../../../../../lib/desk-ledger-store.ts";
 export const runtime = "nodejs";
 const TABLES: Record<string, DeskTable> = { codes: "gem_promo_codes", receipts: "gem_rebate_receipts", notes: "gem_market_economy_notes" };
+const CREATE_ACTION: Record<string,string> = { gem_promo_codes: "child_code_created", gem_rebate_receipts: "receipt_created", gem_market_economy_notes: "note_created" };
+const STATUS_ACTION: Record<string,Record<string,string>> = { gem_rebate_receipts: { approved: "receipt_approved", paid: "receipt_paid", rejected: "receipt_rejected", clawback: "receipt_clawback" }, gem_market_economy_notes: { approved: "note_approved", published: "note_published" }, gem_promo_codes: { active: "code_status_changed", paused: "code_status_changed", blocked: "code_status_changed" } };
 const FIELDS: Record<DeskTable, string[]> = {
   gem_promo_codes: ["code","parent_code","root_code","owner_label","country","status"],
   gem_rebate_receipts: ["receipt_id","user_code","parent_code","root_code","source","gross_commission_usdt","user_rebate_usdt","parent_override_usdt","root_override_usdt","status","payout_ref"],
   gem_market_economy_notes: ["note_date","country","economy","liquidity","liquidation_risk","chart_insight","decision","evidence_url","status"],
+  gem_desk_audit_log: [],
 };
 const ok = (body: unknown, status = 200) => ({ status, body: body as Record<string, unknown> });
 export async function GET(request: NextRequest) {
   return withSentinelOwner(request, async () => {
-    try { const [codes, receipts, notes] = await Promise.all([listDesk(TABLES.codes), listDesk(TABLES.receipts), listDesk(TABLES.notes)]); return ok({ codes, receipts, notes }); }
+    try { const [codes, receipts, notes, auditResult] = await Promise.all([listDesk(TABLES.codes), listDesk(TABLES.receipts), listDesk(TABLES.notes), listAudit()]); return ok({ codes, receipts, notes, audit: auditResult.audit, auditAvailable: auditResult.auditAvailable }); }
     catch (e) { return ok({ error: String(e) }, 503); }
   });
 }
@@ -23,7 +26,7 @@ export async function POST(request: NextRequest) {
       const row: Record<string, unknown> = {};
       for (const f of FIELDS[table]) if (input.row[f] !== undefined) row[f] = input.row[f];
       if (!Object.keys(row).length) return ok({ error: "empty_row" }, 400);
-      return ok({ inserted: await insertDesk(table, row) }, 201);
+      const inserted = await insertDesk(table, row); const first = Array.isArray(inserted) ? inserted[0] : inserted; const auditLogged = await insertAudit(CREATE_ACTION[table], table, first?.id ? String(first.id) : null, { code: row.code ?? null, parent_code: row.parent_code ?? null, receipt_id: row.receipt_id ?? null, status: row.status ?? null }); return ok({ inserted, auditLogged }, 201);
     } catch (e) { return ok({ error: String(e) }, 503); }
   }, { mutation: true });
 }
@@ -37,7 +40,7 @@ export async function PATCH(request: NextRequest) {
       const row: Record<string,unknown> = { status };
       if (status === "approved") row.approved_at = new Date().toISOString();
       if (status === "paid") row.paid_at = new Date().toISOString();
-      return ok({ updated: await updateDesk(table, id, row) });
+      const updated = await updateDesk(table, id, row); const auditLogged = await insertAudit(STATUS_ACTION[table][status], table, id, { status }); return ok({ updated, auditLogged });
     } catch (e) { return ok({ error: String(e) }, 503); }
   }, { mutation: true });
 }
