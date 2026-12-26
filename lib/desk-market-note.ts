@@ -93,3 +93,34 @@ export function hasDraftInReview(notes: MarketNote[]): boolean {
 }
 export const noPublishedNoteMessage =
   "No published Market Economy note yet — today's draft is in review. Nothing is posted until Leonard approves real readings.";
+
+// Public archive: published notes only, newest first, safe fields only.
+export function publishedNoteArchive(notes: MarketNote[], limit = 30) {
+  return notes
+    .filter((n) => n.status === "published")
+    .sort((a, b) => String(b.note_date).localeCompare(String(a.note_date)))
+    .slice(0, Math.max(0, limit))
+    .map((n) => ({ note_date: n.note_date, country: n.country, economy: n.economy, liquidity: n.liquidity, liquidation_risk: n.liquidation_risk, chart_insight: n.chart_insight, decision: n.decision, status: n.status }));
+}
+
+// Approval-to-Telegram dry-run pack: everything Leonard reviews before any
+// manual post. Approved/published + complete readings only; never posts.
+export function telegramDryRunPack(note: MarketNote) {
+  const preview = telegramPreview(note);
+  if (!preview) return null;
+  const checklist = noteChecklist(note);
+  return {
+    dryRun: true as const,
+    posting: "manual-only — nothing posts automatically; Leonard approves the exact text first",
+    noteDate: note.note_date,
+    country: note.country,
+    decision: note.decision,
+    status: note.status,
+    checklist,
+    checklistComplete: checklist.every((i) => i.done),
+    telegramText: preview,
+    characterCount: preview.length,
+    withinTelegramLimit: preview.length <= 4096,
+    archivePath: "/desk/market-notes",
+  };
+}

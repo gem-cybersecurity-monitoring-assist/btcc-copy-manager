@@ -9,6 +9,8 @@ import {
   noPublishedNoteMessage,
   noteChecklist,
   noteReadyForReview,
+  publishedNoteArchive,
+  telegramDryRunPack,
   telegramPreview,
   type MarketNote,
 } from "../lib/desk-market-note.ts";
@@ -70,6 +72,21 @@ test("desk and admin render the daily-note flow without posting", () => {
   assert.match(desk, /Market Economy daily note/);
   assert.match(desk, /draft → review → approved → published/);
   assert.match(admin, /Market Economy daily note — draft → review → approved → published/);
-  assert.match(admin, /Telegram dry-run preview \(approved note only — no posting\)/);
+  assert.match(admin, /Telegram dry-run pack \(approved note only — manual post, nothing automatic\)/);
   assert.match(admin, /No invented market data/);
+});
+
+test("archive is published-only newest first with safe fields", () => {
+  const notes=[filled,{...filled,note_date:"2026-12-24",status:"published",id:"x"},{...filled,note_date:"2026-12-26",status:"published"},{...filled,status:"approved"}];
+  const a=publishedNoteArchive(notes as MarketNote[]);
+  assert.equal(a.length,2); assert.equal(a[0].note_date,"2026-12-26");
+  assert.ok(!("id" in a[1])); assert.equal(publishedNoteArchive([filled]).length,0);
+});
+test("dry-run pack only from approved complete note, manual posting", () => {
+  assert.equal(telegramDryRunPack(filled),null);
+  assert.equal(telegramDryRunPack({...filled,status:"approved",economy:""}),null);
+  const pack=telegramDryRunPack({...filled,status:"approved"});
+  assert.ok(pack?.dryRun); assert.match(pack?.posting??"",/manual-only/);
+  assert.ok(pack?.checklistComplete); assert.ok(pack?.withinTelegramLimit);
+  assert.match(pack?.telegramText??"",/Root 7PSOT6/);
 });
