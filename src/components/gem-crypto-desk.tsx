@@ -99,6 +99,31 @@ export function GemCryptoDesk() {
         <article className="card" id="support"><span>SUPPORT</span><h3>Support / Security</h3><p>Official links only. Report impersonators. Admins never DM first.</p><strong>Hands to Desk</strong></article>
       </section>
 
+      <section className="panel" id="start-journey">
+        <h2>Start — your journey, page by page, one automated flow</h2>
+        <p>Do the steps in order. Each step hands you to the next; skipping a step is how people lose money. Nothing here activates live trading for you — you decide, in your own account, at every step.</p>
+        <ol>
+          <li><strong>Step 1 — Read the Market Economy note.</strong> Economy first, then liquidity, liquidation risk, chart insight, and finally trade / watch / no-trade. If the note says no-trade, the journey stops for today — that is the Guardian protecting you, not a missed opportunity.</li>
+          <li><strong>Step 2 — Check the scorecard and Guardian.</strong> A trader is scored on drawdown, leverage and follower PnL, not headline return. Unknown drawdown, leverage or profit-share blocks eligible — unknown risk is never scored as safe. Guardian caps size, sets TP/SL and holds the kill switch.</li>
+          <li><strong>Step 3 — The $10 test rule.</strong> Start with only $10 with any trader. Scale only after 20 closed trades net positive after fees, funding and profit-share, plus Leonard review. Before 20/20 the honest label is testing — not proven, not earnings.</li>
+          <li><strong>Step 4 — Root/child code.</strong> Join only through the official link so the chain records Root 7PSOT6 → child → you. Check the code before you deposit; a wrong code means your activity is not recorded under GEM and any rebate cannot be traced to you.</li>
+          <li><strong>Step 5 — Receipt and proof.</strong> Every earning or rebate claim needs its receipt first: ID, venue/source, amount, date, status and code chain. Losers and costs are shown beside wins. No receipt, no claim.</li>
+          <li><strong>Step 6 — Support and security.</strong> Official links only from this page. Admins never DM first and never ask seed phrase, private key, password or OTP. Report impersonators by email/text with screenshot evidence — GEM does not take support calls.</li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="learn-modules">
+        <h2 id="learn-modules">Learn — risk academy modules</h2>
+        <div className="grid">
+          <article className="card"><span>MODULE 1</span><h3>Economy → liquidity → liquidation</h3><p>A country's economy moves digital assets through currency strength, inflation, interest rates, money flow and payment access. When liquidity is thin, price moves faster and leveraged positions liquidate sooner — so the note reads economy before chart, and can answer watch or no-trade.</p><strong>Hands to Module 2</strong></article>
+          <article className="card"><span>MODULE 2</span><h3>Drawdown, leverage, follower PnL</h3><p>Headline ROI hides risk. Drawdown shows the worst fall followers lived through, leverage shows how fast a position can be wiped out, and follower PnL shows whether copiers actually made money after fees. Missing any one of them means watch, not pass.</p><strong>Hands to Module 3</strong></article>
+          <article className="card"><span>MODULE 3</span><h3>Rebate money flow, plainly</h3><p>If the venue pays affiliate commission on eligible activity, the venue is the payer. GEM records the settlement, shares are calculated only from money actually received, and a user rebate comes out of that same commission — it is not extra money created by GEM. No rebate percentage is published until the venue confirms it in writing.</p><strong>Hands to Module 4</strong></article>
+          <article className="card"><span>MODULE 4</span><h3>Risks — no false-hope hook</h3><p>Crypto is volatile; you can lose the full $10 test and more if you scale early or use leverage you do not understand. Borrowed money is never trading money. No guaranteed profit, no guaranteed income, and anyone promising either is not GEM.</p><strong>Hands to Module 5</strong></article>
+          <article className="card"><span>MODULE 5</span><h3>Venue differences, honest labels</h3><p>BTCC: affiliate verified, copy prepared, not activated. Bitget: read-only verified. MT5: saved profile, bridge not live. Coinbase/Base, Invo, Phantom and Farcaster: monitoring only. A monitoring label means we watch it — it does not mean trading is live there.</p><strong>Hands to Module 6</strong></article>
+          <article className="card"><span>MODULE 6</span><h3>Journal and proof habit</h3><p>Record every test trade with fees, funding and profit-share separated; unknown stays blank. Review at 20 closed trades before any scale decision. Paper and virtual records are labelled test money, never earnings.</p><strong>Hands to Proof League</strong></article>
+        </div>
+      </section>
+
       <section className="panel" id="terms"><h2>Terms, privacy and risk</h2><p>Education and tools only, not financial advice. Crypto is volatile; you can lose money. Test with $10 first, understand before scaling. GEM may earn affiliate commission; rebate terms publish only after broker confirmation. No custody, no public auto-copy, no guaranteed profit. Privacy: collect only what ledger/support needs; never seed phrase, private key, password or OTP.</p></section>
 
       <section className="panel"><h2>Scorecard + Guardian check</h2><label>Drawdown %<input value={dd} onChange={e=>setDd(e.target.value)} placeholder="unknown"/></label><label>Leverage x<input value={lev} onChange={e=>setLev(e.target.value)} placeholder="unknown"/></label><label>Follower PnL USDT<input value={fp} onChange={e=>setFp(e.target.value)} placeholder="unknown"/></label><p className="chain">{verdict}</p><p>Guardian: $10 max, BTCUSDT first, copy-ongoing OFF, Auto Update OFF, kill switch.</p></section>
