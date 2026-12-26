@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { blank, scoreTrader, seedTraders } from "../../lib/desk-scorecard.ts";
 
 const pages = [
   ["Desk", "Branded home, security protocol, official links", "Start"],
@@ -125,6 +126,8 @@ export function GemCryptoDesk() {
       </section>
 
       <section className="panel" id="terms"><h2>Terms, privacy and risk</h2><p>Education and tools only, not financial advice. Crypto is volatile; you can lose money. Test with $10 first, understand before scaling. GEM may earn affiliate commission; rebate terms publish only after broker confirmation. No custody, no public auto-copy, no guaranteed profit. Privacy: collect only what ledger/support needs; never seed phrase, private key, password or OTP.</p></section>
+
+      <section className="panel" id="scorecard-table"><h2>Trader Scorecard — known profiles, honest unknowns</h2><p>Scored on drawdown, leverage, follower PnL, profit-share and history — not headline return. Unknown stays blank as “unknown” and blocks PASS. Guardian gate: $10 test only, scale only after 20 closed trades net positive after fees, funding and profit-share, plus Leonard review.</p><div style={{overflowX:"auto"}}><table><thead><tr><th>Venue / Trader</th><th>Drawdown</th><th>Leverage</th><th>Follower PnL</th><th>Profit-share</th><th>History</th><th>Pairs</th><th>Verdict</th><th>Note / checked</th></tr></thead><tbody>{seedTraders.map(t=>{const v=scoreTrader(t);return <tr key={t.venue+t.name}><td>{t.venue} / {t.name}</td><td>{blank(t.drawdownPct,"%")}</td><td>{blank(t.leverageMax,"x")}</td><td>{blank(t.followerPnlUsdt," USDT")}</td><td>{blank(t.profitSharePct,"%")}</td><td>{blank(t.historyDays," days")}</td><td>{t.pairs}</td><td><strong>{v.verdict}</strong> — {v.reasons.join("; ")}</td><td>{t.note} {t.checkedAt}.</td></tr>;})}</tbody></table></div><p>No trader here is activated by GEM. PASS would still mean Guardian $10 cap, TP60/SL30, copy-ongoing OFF, Auto Update OFF, kill switch — and Leonard approval before any activation.</p></section>
 
       <section className="panel"><h2>Scorecard + Guardian check</h2><label>Drawdown %<input value={dd} onChange={e=>setDd(e.target.value)} placeholder="unknown"/></label><label>Leverage x<input value={lev} onChange={e=>setLev(e.target.value)} placeholder="unknown"/></label><label>Follower PnL USDT<input value={fp} onChange={e=>setFp(e.target.value)} placeholder="unknown"/></label><p className="chain">{verdict}</p><p>Guardian: $10 max, BTCUSDT first, copy-ongoing OFF, Auto Update OFF, kill switch.</p></section>
 

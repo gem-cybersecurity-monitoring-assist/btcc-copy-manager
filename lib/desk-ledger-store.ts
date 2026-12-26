@@ -1,5 +1,5 @@
 import { readServiceStoreConfig } from "./connection-store.ts";
-export type DeskTable = "gem_promo_codes" | "gem_rebate_receipts" | "gem_market_economy_notes" | "gem_desk_audit_log";
+export type DeskTable = "gem_promo_codes" | "gem_rebate_receipts" | "gem_market_economy_notes" | "gem_desk_audit_log" | "gem_trader_profiles";
 async function call(path: string, init: RequestInit = {}) {
   const { config, missing } = readServiceStoreConfig(process.env);
   if (!config) throw new Error("not_configured:" + missing.join(","));
@@ -23,4 +23,9 @@ export async function insertAudit(action: string, entityTable: string, entityId:
 export async function listAudit(): Promise<{ audit: unknown[]; auditAvailable: boolean }> {
   try { return { audit: await listDesk("gem_desk_audit_log"), auditAvailable: true }; }
   catch { return { audit: [], auditAvailable: false }; }
+}
+
+export async function listTraders(): Promise<{ traders: unknown[]; tradersAvailable: boolean }> {
+  try { return { traders: await listDesk("gem_trader_profiles"), tradersAvailable: true }; }
+  catch { return { traders: [], tradersAvailable: false }; }
 }
