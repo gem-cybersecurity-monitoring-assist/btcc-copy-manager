@@ -80,7 +80,7 @@ export function isShareableReceipt(r: ShareReceiptRecord): boolean {
     && receiptAmount(r) !== null;
 }
 
-export function deskCodeLink(code: string): string {
+function deskCodeLink(code: string): string {
   return `${OFFICIAL_DESK_URL}?code=${encodeURIComponent(clean(code, 24).toUpperCase())}`;
 }
 export function qrPlaceholder(link: string): string {

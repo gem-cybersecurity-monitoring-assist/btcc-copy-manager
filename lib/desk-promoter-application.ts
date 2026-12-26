@@ -19,27 +19,26 @@ export type PromoterApplication = {
   created_at: string; reviewed_at: string | null; storage: "ledger" | "memory-fallback";
 };
 
-const clean = (v: unknown, max: number) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
-const SECRET_RE = /(seed phrase|private key|password|otp|mnemonic)/i;
+import { containsSecretMention, hasMarkupOrFormulaLead, honeypotFilled, isValidContact, strictClean } from "./desk-public-input.ts";
 
 export function validatePromoterApplication(input: PromoterApplicationInput):
   | { ok: true; value: { name: string; handle: string; country: string; channel: string; audienceSize: string; contact: string } }
   | { ok: false; error: string; spam?: boolean } {
-  if (clean(input.website, 200)) return { ok: false, error: "rejected", spam: true }; // honeypot filled
-  const name = clean(input.name, 80);
-  const handle = clean(input.handle, 60).replace(/^@+/, "");
-  const country = clean(input.country, 60);
-  const channel = clean(input.channel, 40);
-  const audienceSize = clean(input.audienceSize, 30);
-  const contact = clean(input.contact, 120);
-  if (name.length < 2) return { ok: false, error: "name_required" };
-  if (!/^[A-Za-z0-9_.-]{2,60}$/.test(handle)) return { ok: false, error: "handle_invalid" };
-  if (country.length < 2) return { ok: false, error: "country_required" };
-  if (!(PROMOTER_CHANNELS as readonly string[]).includes(channel)) return { ok: false, error: "channel_invalid" };
-  if (!(AUDIENCE_BANDS as readonly string[]).includes(audienceSize)) return { ok: false, error: "audience_invalid" };
-  const contactOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) || /^@?[A-Za-z0-9_.-]{3,60}$/.test(contact) || /^\+?[0-9 ()-]{7,20}$/.test(contact);
-  if (!contactOk) return { ok: false, error: "contact_invalid" };
-  if ([name, handle, country, contact].some((v) => SECRET_RE.test(v))) return { ok: false, error: "secrets_not_accepted" };
+  if (honeypotFilled(input.website)) return { ok: false, error: "rejected", spam: true }; // honeypot filled
+  const name = strictClean(input.name, 80);
+  const rawHandle = strictClean(input.handle, 61);
+  const country = strictClean(input.country, 60);
+  const channel = strictClean(input.channel, 40);
+  const audienceSize = strictClean(input.audienceSize, 30);
+  const contact = strictClean(input.contact, 120);
+  if (name === null || name.length < 2 || hasMarkupOrFormulaLead(name)) return { ok: false, error: "name_required" };
+  const handle = (rawHandle ?? "").replace(/^@+/, "");
+  if (rawHandle === null || !/^[A-Za-z0-9_.-]{2,60}$/.test(handle) || handle.includes("..")) return { ok: false, error: "handle_invalid" };
+  if (country === null || country.length < 2 || hasMarkupOrFormulaLead(country)) return { ok: false, error: "country_required" };
+  if (channel === null || !(PROMOTER_CHANNELS as readonly string[]).includes(channel)) return { ok: false, error: "channel_invalid" };
+  if (audienceSize === null || !(AUDIENCE_BANDS as readonly string[]).includes(audienceSize)) return { ok: false, error: "audience_invalid" };
+  if (contact === null || !isValidContact(contact)) return { ok: false, error: "contact_invalid" };
+  if ([name, handle, country, contact].some(containsSecretMention)) return { ok: false, error: "secrets_not_accepted" };
   return { ok: true, value: { name, handle, country, channel, audienceSize, contact } };
 }
 

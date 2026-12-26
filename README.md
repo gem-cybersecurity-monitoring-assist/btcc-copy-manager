@@ -194,3 +194,59 @@ pnpm dev
 For direct live futures execution, separately obtain a current BTCC TradeOpenAPI base URL and a trade-enabled key from the authenticated API Management area/support, confirm the account owner authorizes automated futures execution, add encrypted environment variables and redeploy, sync positions, prepare a very small instruction, review the exchange symbol and calculated notional, type `EXECUTE LIVE ORDER`, and submit.
 
 No code change is required after the live variables are configured unless BTCC's current contract differs from the April 2025 guide.
+
+## GEM Crypto Desk architecture (page by page, engine map)
+
+One dimension, one automated flow: every venue and bot part stated from the
+first page down. Two engines — **viral** (root code `7PSOT6` → child codes →
+promoters → people recommending people) brings people in; **asset-return**
+($10 test → Guardian → proof → receipt → rebate) keeps people. No custody,
+no public auto-copy, no payout promise until promoter terms are set.
+
+### Public pages (`src/app/desk/`, component `src/components/gem-crypto-desk.tsx`)
+
+| Page | Job | Engine / lib |
+|---|---|---|
+| `/desk` | Whole flow on one page: two engines, search, onboarding wizard, root code, security infrastructure, Market Economy note + table, public-pages index, Start journey, Learn modules + checklist, terms/privacy/risk, Trader Scorecard + compare, Guardian check + checklist, venue detail, Journal/Proof League + 20-trade gates, paper journal (test money, device only), promoter pack + apply form, country packs (Nigeria, USA), anti-fraud rules, share pack, Support/Security, impersonator report, FAQ, receipts/proof | `lib/desk-discovery.ts`, `desk-onboarding.ts`, `desk-market-note.ts`, `desk-scorecard.ts`, `desk-guardian.ts`, `desk-venues-journal.ts`, `desk-journal-compare-market.ts`, `desk-promoter-application.ts`, `desk-share-pack.ts`, `desk-impersonator-report.ts`, `desk-i18n.ts` (Pidgin draft, unreviewed), `desk-print.ts`, `desk-shortcuts.ts` |
+| `/desk/market-notes` | Archive of published Market Economy notes only (drafts never public) | `desk-market-note.ts`, `desk-ledger-store.ts` |
+| `/desk/countries/[slug]` | Country pack: language, payment access, risk warnings, economy effect, captain rule | `desk-discovery.ts` |
+| `/desk/traders/[slug]` | Trader scorecard detail, honest unknowns; unknown risk blocks PASS, never scored safe | `desk-trader-detail.ts`, `desk-scorecard.ts` |
+| `/desk/proof/[id]` | Approved receipt proof only, chained to root `7PSOT6`; paper/virtual never earnings proof | `desk-share-pack.ts` |
+| `/desk/admin` | Owner-only control room (below) | `src/components/desk-admin.tsx` |
+| `/sentry-demo` | Sentry challenge before/after trace demo (buggy 94 eligible vs fixed 94 ineligible) | static page |
+
+### Admin (`/desk/admin`, owner-gated)
+
+Ledger view + create/approve receipt and Market Economy note drafts
+(draft → review → approved → published), trader-profile form, promoter
+application review queue (approve creates child code `GEM-<handle>` under
+root `7PSOT6`, reject closes), impersonator review queue, share-pack
+generator, audit log + CSV export, backup/export JSON with checksum,
+Admin Ops summary, session idle-timeout warning.
+Lib: `desk-admin-review.ts`, `desk-admin-ops.ts`, `desk-ops-local.ts`,
+`desk-promoter-store.ts`, `desk-impersonator-store.ts`, `desk-resilience.ts`.
+
+### API (`src/app/api/desk/`)
+
+`health` (root, custody false, publicAutoCopy false), `ledger`
+(owner-only CRUD), `note` + `note/archive`, `promoter-application`
+(public submit with honeypot + rate limit; owner review), 
+`impersonator-report`, `share-pack`, `admin-ops`, `audit-export`,
+`backup-export`. Public input hardened in `desk-public-input.ts`
+(fuzz-tested); CSP/headers in `next.config.ts`.
+
+### Data (Supabase, RLS on, no public policies)
+
+`gem_promo_codes` (root/child), `gem_rebate_receipts`,
+`gem_market_economy_notes`, `gem_desk_audit_log`, `gem_trader_profiles`,
+`gem_promoter_applications`; durable rate-limit + impersonator tables
+prepared as migrations, applied only with owner approval. Memory
+fallbacks are labelled in the admin UI until their migration applies.
+
+### QA
+
+`pnpm qa:desk` — local sweep: internal Desk links resolve to real routes,
+anchors exist, no dead function exports in `lib/desk-*.ts`.
+`pnpm smoke:desk` — E2E smoke. `pnpm check` — typecheck + tests + build.
+Runbooks: `docs/desk-admin-runbook.md`, `docs/desk-launch-readiness-checklist.md`,
+`docs/desk-backup-restore-drill.md`.
