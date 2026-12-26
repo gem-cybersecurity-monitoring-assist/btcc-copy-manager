@@ -11,6 +11,7 @@ import { DESK_CATEGORIES, LEARN_MODULES, LEARN_STORAGE_KEY, learnProgress, parse
 import { PAPER_JOURNAL_STORAGE_KEY, compareTraders, marketEconomyTable, paperNetUsdt, parsePaperJournal, summarizePaperJournal, validatePaperJournalEntry, type PaperJournalEntry } from "../../lib/desk-journal-compare-market.ts";
 import { DESK_LOCALES, PIDGIN_DRAFT_NOTICE, PIDGIN_DRAFT_NOTICE_PCM, deskString, type DeskLocale } from "../../lib/desk-i18n.ts";
 import { DESK_SHORTCUTS, isTypingTarget, matchShortcut } from "../../lib/desk-shortcuts.ts";
+import { signalBotStatus } from "../../lib/desk-signal-status.ts";
 import { buildPrintShareCard } from "../../lib/desk-print.ts";
 import { ONBOARDING_STEPS, ONBOARDING_STORAGE_KEY, SUPPORT_FAQ, TERMS_BANNER_TEXT, TERMS_DISMISS_STORAGE_KEY, TERMS_UPDATED_LABEL, TERMS_VERSION, clampWizardIndex, onboardingProgress, parseOnboardingState, searchSupportFaq, shouldShowTermsBanner } from "../../lib/desk-onboarding.ts";
 
@@ -197,7 +198,8 @@ export function GemCryptoDesk() {
         </div>
       </section>
 
-      <section className="split">
+      <section className="panel" id="signal-bot"><h2>Crypto Signal Bot — status</h2><p>{signalBotStatus.version}. Mode: {signalBotStatus.mode}; live trading: no.</p><p><strong>Job:</strong> {signalBotStatus.job}.</p><p><strong>Output:</strong> {signalBotStatus.output}.</p><p><strong>Blocker:</strong> {signalBotStatus.blocker}.</p></section>
+<section className="split">
         <article className="panel">
           <h2>{t("root.title")}</h2><p>{t("root.body")}</p>
           <label>Root code<input autoComplete="off" value={parent} onChange={(e) => setParent(e.target.value.toUpperCase())} /></label>
