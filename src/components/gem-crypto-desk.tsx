@@ -17,9 +17,9 @@ const pages = [
 ] as const;
 
 const receipts = [
-  { id: "BTCC-COMMISSION-2026", source: "BTCC settlement", amount: "3.70 USDT", status: "Verified commission earned" },
-  { id: "PAPER-2026-12-25", source: "Paper journal", amount: "-1.89 USDT", status: "3 open, 0 closed, test money only" },
-  { id: "HAOGOU-MIRROR", source: "Virtual $10 mirror", amount: "10.00 USDT", status: "0/20 closed, balance unchanged" },
+  { id: "BTCC-COMMISSION-2026", venue: "BTCC", source: "BTCC affiliate settlement — first receipt / format example", amount: "3.70 USDT", date: "Recorded 2026-12-23", chain: "Root 7PSOT6 → child: none recorded → user activity", status: "Recorded — verified commission; rebate terms not published" },
+  { id: "PAPER-2026-12-25", venue: "Paper journal", source: "Donchian + funding-maker paper test — not earnings", amount: "-1.89 USDT", date: "Checked 2026-12-25", chain: "No code chain — test record only", status: "3 open, 0 closed, exit costs uncharged" },
+  { id: "HAOGOU-MIRROR", venue: "BTCC virtual mirror", source: "Virtual $10 mirror — not a live copy, not earnings", amount: "10.00 USDT virtual", date: "Checked 2026-12-25", chain: "Root 7PSOT6 reference only — no activation", status: "0/20 closed, virtual balance unchanged" },
 ];
 
 export function GemCryptoDesk() {
@@ -107,7 +107,7 @@ export function GemCryptoDesk() {
         {[["BTCC","Affiliate verified, copy prepared, not activated"],["Bitget","Read-only verified, $0.32 equity last check"],["MT5","Saved profile, bridge not live"],["Coinbase/Base","allianceforward.base.eth monitoring"],["Invo","@crispybotcharger monitoring"],["Phantom","Monitoring only"],["Farcaster","Discovery monitoring only"]].map(([n,st])=><article className="card" key={n}><span>VENUE</span><h3>{n}</h3><p>{st}</p><strong>Hands to Journal</strong></article>)}
       </section>
 
-      <section className="panel"><h2>Journal / Proof League</h2><p>Paper journal: 3 open, 0 closed, -1.89 USDT net entry costs + funding, exit costs uncharged. 好犬 mirror: 0/20 closed, virtual 10 USDT unchanged.</p><p>Proof gate: 20 closed trades net positive after fees, funding, profit-share + Leonard review before scale.</p></section>
+      <section className="panel" id="proof-league"><h2>Journal / Proof League — receipt format</h2><p>Every public receipt shows: receipt ID, venue/source, amount, date recorded, status, and root/child chain. Missing field = not proof. Losers and costs are shown beside wins; paper and virtual records are labelled test money, never earnings.</p><ol><li><strong>Record:</strong> source settlement or journal entry exists first.</li><li><strong>Check:</strong> amount, fees, funding and profit-share are separated; unknown stays blank.</li><li><strong>Approve:</strong> Leonard reviews before any public claim or payout.</li><li><strong>Publish:</strong> receipt ID and chain are shown; private account details never are.</li></ol><p>Paper journal: 3 open, 0 closed, -1.89 USDT net entry costs + funding, exit costs uncharged. 好犬 mirror: 0/20 closed, virtual 10 USDT unchanged.</p><p><strong>Proof gate:</strong> scale only after 20 closed trades net positive after fees, funding and profit-share, plus Leonard review. Before 20/20, the honest label is testing — not proven.</p></section>
 
       <section className="panel" id="promoter"><h2>Promoter pack — how the money flows</h2><p className="chain">Root 7PSOT6 → {shareCode} → USER</p><ol><li><strong>Root:</strong> 7PSOT6 is Leonard/GEM root code. It stays at the top of every chain recorded in the GEM ledger.</li><li><strong>Child:</strong> a promoter receives a child code under a parent. The child can recommend people, but cannot detach from the root chain.</li><li><strong>User:</strong> the new person joins through the official link/code, keeps custody of their own account and funds, and decides their own trades. GEM never holds user money.</li><li><strong>Who pays whom:</strong> if the venue pays affiliate commission on eligible activity, the venue is the payer — not the user paying GEM a separate fee. GEM records the settlement, then any promoter/parent/root share is calculated only from money actually received.</li><li><strong>Rebate:</strong> a user rebate, if offered, comes out of that same received commission. It is not extra money created by GEM, and no rebate percentage is published until the venue confirms it in writing.</li><li><strong>Receipt proof:</strong> every earning or rebate claim needs a source record first — receipt ID, source, amount, code chain and status — then it can be shown. No receipt, no claim.</li></ol><p>No guaranteed income, no guaranteed profit, no false-hope hook. A promoter must never promise earnings, pressure deposits, trade for another person, or ask for seed phrase, private key, password or OTP.</p></section>
 
@@ -121,12 +121,17 @@ export function GemCryptoDesk() {
         <article className="panel"><h2>Share-card text templates</h2><p className="chain">GEM Crypto Desk — test and understand first. $10 test, Market Economy, scorecard, Guardian, receipt proof. Root 7PSOT6 → {shareCode}. No guaranteed profit. Official link only.</p><p className="chain">Nigeria: learn before you risk. Economy → liquidity → liquidation risk → chart → trade/watch/no-trade. Root 7PSOT6 → {shareCode}. Admins never DM first.</p><p className="chain">USA: education and tools, not financial advice. Check eligibility, disclose affiliate commission, keep your own custody. Root 7PSOT6 → {shareCode}.</p><p>Templates are drafts for Leonard approval before public posting. No Telegram posting from this page.</p></article>
       </section>
 
+      <section className="split" id="support-security" aria-label="Support and security flow">
+        <article className="panel"><h2>Support / Security — official route only</h2><ol><li><strong>Start from this Desk page.</strong> Use only links shown here; check BTCC links carry code 7PSOT6 before you join.</li><li><strong>Admins never DM first.</strong> Anyone messaging first claiming to be GEM support is treated as an impersonator until verified here.</li><li><strong>Never send secrets.</strong> GEM will never ask for seed phrase, private key, password, OTP, screen-share or remote access — stop and report if asked.</li><li><strong>No personal-wallet payments.</strong> GEM does not collect user trading funds; you keep custody in your own venue/wallet account.</li></ol></article>
+        <article className="panel"><h2>Report an impersonator</h2><ol><li>Do not reply, click, deposit or send money to “verify”.</li><li>Save screenshot, username/handle, profile link, message link and time.</li><li>Email the evidence to <a href="mailto:security@gemcybersecurityassist.com">security@gemcybersecurityassist.com</a> or <a href="mailto:Admin@gemcybersecurityassist.com">Admin@gemcybersecurityassist.com</a>. Email/text only — GEM does not take support calls.</li><li>GEM reviews, warns through official channels when verified, and records the case; do not expect a call-back.</li></ol><p>If you already sent secrets or money: stop, move remaining funds to a fresh wallet you control, change passwords from a clean device, enable hardware/app 2FA, and contact the venue/bank immediately.</p></article>
+      </section>
+
       <section aria-labelledby="receipts">
         <h2 id="receipts">Receipts and proof</h2>
         <div className="grid">
-          {receipts.map((r) => <article className="card" key={r.id}><span>{r.id}</span><h3>{r.amount}</h3><p>{r.source}</p><strong>{r.status}</strong></article>)}
+          {receipts.map((r) => <article className="card" key={r.id}><span>RECEIPT {r.id}</span><h3>{r.amount}</h3><p><strong>Venue:</strong> {r.venue}</p><p>{r.source}</p><p><strong>Date:</strong> {r.date}</p><p><strong>Chain:</strong> {r.chain}</p><strong>{r.status}</strong></article>)}
         </div>
-        <p>Receipt rule: source record first, publish second. No invented receipt.</p>
+        <p>Receipt rule: source record first, publish second. No invented receipt, no cropped winner-only proof, no rebate percentage until the venue confirms it in writing.</p>
         <p className="chain">Telegram dry-run: GEM RECEIPT · BTCC-COMMISSION-2026 · 3.70 USDT · Root 7PSOT6 · recorded</p>
       </section>
     </div>
