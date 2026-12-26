@@ -1,5 +1,5 @@
 import { readServiceStoreConfig } from "./connection-store.ts";
-export type DeskTable = "gem_promo_codes" | "gem_rebate_receipts" | "gem_market_economy_notes" | "gem_desk_audit_log" | "gem_trader_profiles" | "gem_promoter_applications";
+export type DeskTable = "gem_promo_codes" | "gem_rebate_receipts" | "gem_market_economy_notes" | "gem_desk_audit_log" | "gem_trader_profiles" | "gem_promoter_applications" | "gem_impersonator_reports";
 async function call(path: string, init: RequestInit = {}) {
   const { config, missing } = readServiceStoreConfig(process.env);
   if (!config) throw new Error("not_configured:" + missing.join(","));

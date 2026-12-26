@@ -11,6 +11,7 @@ const FIELDS: Record<DeskTable, string[]> = {
   gem_market_economy_notes: ["note_date","country","economy","liquidity","liquidation_risk","chart_insight","decision","evidence_url","status"],
   gem_desk_audit_log: [],
   gem_promoter_applications: [],
+  gem_impersonator_reports: [],
   gem_trader_profiles: ["venue","name","drawdown_pct","leverage_max","follower_pnl_usdt","profit_share_pct","history_days","pairs","note","checked_at","verdict","status"],
 };
 const ok = (body: unknown, status = 200) => ({ status, body: body as Record<string, unknown> });
