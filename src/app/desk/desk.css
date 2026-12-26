@@ -13,3 +13,4 @@
 label{display:block;margin:14px 0;font-weight:700}input{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #cbd5e1;border-radius:12px}
 .chain{background:#eff6ff;padding:14px;border-radius:12px;font-weight:800;color:#075985}
 @media(max-width:640px){.desk-hero{padding:28px}.desk{padding:18px 14px 48px}}
+.gate-bar{height:14px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:8px 0 18px}.gate-fill{height:100%;background:#0284c7;border-radius:999px;min-width:0}
