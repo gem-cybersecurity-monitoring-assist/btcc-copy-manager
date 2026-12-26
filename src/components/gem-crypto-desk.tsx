@@ -1,7 +1,8 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { blank, scoreTrader, seedTraders } from "../../lib/desk-scorecard.ts";
 import { gateProgressPct, journalGates, venueDetails } from "../../lib/desk-venues-journal.ts";
+import { noPublishedNoteMessage } from "../../lib/desk-market-note.ts";
 
 const pages = [
   ["Desk", "Branded home, security protocol, official links", "Start"],
@@ -26,6 +27,8 @@ const receipts = [
 
 export function GemCryptoDesk() {
   const [parent, setParent] = useState("7PSOT6");
+  const [dailyNote, setDailyNote] = useState<any>(null);
+  useEffect(() => { fetch("/api/desk/note").then(r=>r.json()).then(setDailyNote).catch(()=>setDailyNote({note:null,message:noPublishedNoteMessage})); }, []);
   const [child, setChild] = useState("");
   const [dd,setDd]=useState(""); const [lev,setLev]=useState(""); const [fp,setFp]=useState("");
   const verdict = (!dd||!lev||!fp) ? "WATCH — unknown risk blocks eligible" : (Number(dd)<=20 && Number(lev)<=10 && Number(fp)>0) ? "PASS — Guardian $10 cap, TP60/SL30" : "REJECT — risk too high";
@@ -88,9 +91,10 @@ export function GemCryptoDesk() {
       </section>
 
       <section className="panel">
-        <h2>Market Economy note</h2>
-        <p>Expert flow: economic situation → liquidity → liquidation risk → chart insight → trade / watch / no-trade. Country pack adds language, rules, payment access, currency and risk warnings.</p>
-        <p>Status: draft system built; daily note publishes only after Leonard approval.</p>
+        <h2>Market Economy daily note</h2>
+        <p>Expert flow: economic situation → liquidity → liquidation risk → chart insight → Guardian trade / watch / no-trade. Country pack adds language, rules, payment access, currency and risk warnings.</p>
+        {dailyNote?.note ? <div><p><strong>Latest published note — {dailyNote.note.note_date} ({dailyNote.note.country}) — Guardian: {String(dailyNote.note.decision).toUpperCase()}</strong></p><ul><li><strong>Economy:</strong> {dailyNote.note.economy}</li><li><strong>Liquidity:</strong> {dailyNote.note.liquidity}</li><li><strong>Liquidation risk:</strong> {dailyNote.note.liquidation_risk}</li><li><strong>Chart insight:</strong> {dailyNote.note.chart_insight}</li></ul></div> : <p>{dailyNote?.message || noPublishedNoteMessage}</p>}
+        <p>Flow: draft → review → approved → published. Telegram preview is dry-run only from an approved note; nothing posts automatically.</p>
       </section>
 
       <section className="grid" aria-label="Public pages">

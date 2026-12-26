@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
       const row: Record<string, unknown> = {};
       for (const f of FIELDS[table]) if (input.row[f] !== undefined) row[f] = input.row[f];
       if (!Object.keys(row).length) return ok({ error: "empty_row" }, 400);
-      let inserted; try { inserted = await insertDesk(table, row); } catch (e) { if (table === 'gem_trader_profiles') return ok({ error: 'trader_table_not_applied', detail: 'Migration prepared, not applied. Keep local draft.' }, 503); throw e; } const first = Array.isArray(inserted) ? inserted[0] : inserted; const auditLogged = CREATE_ACTION[table] ? await insertAudit(CREATE_ACTION[table], table, first?.id ? String(first.id) : null, { code: row.code ?? null, parent_code: row.parent_code ?? null, receipt_id: row.receipt_id ?? null, status: row.status ?? null }) : false; return ok({ inserted, auditLogged }, 201);
+      let inserted; try { inserted = await insertDesk(table, row); } catch (e) { if (table === 'gem_trader_profiles') return ok({ error: 'trader_table_not_applied', detail: 'Trader store unavailable. Keep local draft.' }, 503); throw e; } const first = Array.isArray(inserted) ? inserted[0] : inserted; const auditLogged = CREATE_ACTION[table] ? await insertAudit(CREATE_ACTION[table], table, first?.id ? String(first.id) : null, { code: row.code ?? null, parent_code: row.parent_code ?? null, receipt_id: row.receipt_id ?? null, status: row.status ?? null }) : false; return ok({ inserted, auditLogged }, 201);
     } catch (e) { return ok({ error: String(e) }, 503); }
   }, { mutation: true });
 }
@@ -36,12 +36,12 @@ export async function PATCH(request: NextRequest) {
     try {
       const input = await request.json(); const table = TABLES[String(input?.kind ?? "")];
       const status = String(input?.status ?? ""); const id = String(input?.id ?? "");
-      const allowed: Record<string,string[]> = { gem_rebate_receipts:["approved","paid","rejected","clawback"], gem_market_economy_notes:["approved","published"], gem_promo_codes:["active","paused","blocked"] };
+      const allowed: Record<string,string[]> = { gem_rebate_receipts:["approved","paid","rejected","clawback"], gem_market_economy_notes:["review","approved","published"], gem_promo_codes:["active","paused","blocked"] };
       if (!table || !id || !allowed[table]?.includes(status)) return ok({ error: "invalid_update" }, 400);
       const row: Record<string,unknown> = { status };
       if (status === "approved") row.approved_at = new Date().toISOString();
       if (status === "paid") row.paid_at = new Date().toISOString();
-      const updated = await updateDesk(table, id, row); const auditLogged = await insertAudit(STATUS_ACTION[table][status], table, id, { status }); return ok({ updated, auditLogged });
+      const updated = await updateDesk(table, id, row); const auditAction = STATUS_ACTION[table]?.[status]; const auditLogged = auditAction ? await insertAudit(auditAction, table, id, { status }) : false; return ok({ updated, auditLogged });
     } catch (e) { return ok({ error: String(e) }, 503); }
   }, { mutation: true });
 }
