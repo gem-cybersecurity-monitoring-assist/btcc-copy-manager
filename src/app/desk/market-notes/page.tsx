@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { listDesk } from "../../../../lib/desk-ledger-store.ts";
 import { noPublishedNoteMessage, publishedNoteArchive, type MarketNote } from "../../../../lib/desk-market-note.ts";
 import "../desk.css";
-export const metadata: Metadata = { title: "GEM Crypto Desk — Market Economy note archive", description: "Published Market Economy notes only: economy, liquidity, liquidation risk, chart insight, Guardian decision. No guaranteed profit." };
+import { deskMetadata } from "../../../../lib/desk-seo.ts";
+export const metadata: Metadata = deskMetadata("/desk/market-notes");
 export const dynamic = "force-dynamic";
 export default async function MarketNotesPage() {
   let notes: ReturnType<typeof publishedNoteArchive> = [];

@@ -19,7 +19,9 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.ts tests/*.test.mjs",
     "check": "pnpm typecheck && pnpm test && pnpm build",
-    "muse:check": "node scripts/check-muse-bridge.mjs"
+    "muse:check": "node scripts/check-muse-bridge.mjs",
+    "smoke:desk": "node scripts/desk-e2e-smoke.mjs",
+    "qa:desk": "node scripts/desk-qa-sweep.mjs"
   },
   "dependencies": {
     "next": "16.4.5",

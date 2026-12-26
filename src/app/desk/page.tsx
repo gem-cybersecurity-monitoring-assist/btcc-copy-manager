@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { GemCryptoDesk } from "@/components/gem-crypto-desk";
 import "./desk.css";
+import { deskMetadata } from "../../../lib/desk-seo.ts";
 
-export const metadata: Metadata = {
-  title: "GEM Crypto Desk — Unified online crypto platform",
-  description: "Mitigate risk of losing, test and understand first, $10 start, genuine rebate benefit, security protocol maintained.",
-};
+export const metadata: Metadata = deskMetadata("/desk");
 
 export default function DeskPage() {
-  return <main><GemCryptoDesk /></main>;
+  return <><a className="skip-link" href="#main-content">Skip to Desk content</a><main id="main-content"><GemCryptoDesk /></main></>;
 }

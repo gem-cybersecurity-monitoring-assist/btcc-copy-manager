@@ -58,7 +58,8 @@ test("API and UI enforce approved-only with no private fields", () => {
   assert.match(route, /code_not_approved/);
   assert.match(route, /receipt_not_approved/);
   assert.doesNotMatch(route, /payout_ref/);
-  assert.match(desk, /Share pack generator — approved records only/);
+  assert.match(desk, /t\("share\.title"\)/);
+  assert.match(readFileSync("lib/desk-i18n.ts", "utf8"), /Share pack generator — approved records only/);
   assert.match(desk, /Generate child-code share pack/);
   assert.match(desk, /Nothing is posted automatically/);
   assert.match(admin, /Share packs — approved records only/);
