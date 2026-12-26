@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { COUNTRY_PACKS, countryPackBySlug } from "../../../../../lib/desk-discovery.ts";
 import "../../desk.css";
+import { deskMetadata } from "../../../../../lib/desk-seo.ts";
 
 export function generateStaticParams() { return COUNTRY_PACKS.map((c) => ({ slug: c.slug })); }
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params; const c = countryPackBySlug(slug);
-  return { title: c ? `Country pack — ${c.name} — GEM Crypto Desk` : "Country pack not found — GEM Crypto Desk" };
+  return c ? deskMetadata(`/desk/countries/${c.slug}`) : { title: "Country pack not found — GEM Crypto Desk", robots: { index: false } };
 }
 // Country detail: language, payment access, risk, economy effect, captain
 // rule and a pre-join checklist. Education only — this page activates

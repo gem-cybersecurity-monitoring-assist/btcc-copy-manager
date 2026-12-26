@@ -22,7 +22,7 @@ test("admin status is announced and buttons are explicit", () => {
 });
 
 test("focus, tap targets, contrast and mobile overflow guards", () => {
-  assert.match(css, /:focus-visible\{outline:3px solid #f59e0b/);
+  assert.match(css, /:focus-visible\{outline:3px solid #b45309/); // contrast-fixed focus (was #f59e0b 2.15:1, failed non-text 3:1)
   assert.match(css, /\.desk button\{[^}]*min-height:44px/);
   assert.match(css, /\.actions a\{[^}]*min-height:44px/);
   assert.match(css, /minmax\(min\(300px,100%\),1fr\)/);

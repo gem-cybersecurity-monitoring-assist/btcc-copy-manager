@@ -18,11 +18,14 @@
 .desk textarea{min-height:96px;resize:vertical}
 .desk button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:6px 8px 6px 0;padding:10px 16px;border:0;border-radius:999px;background:#075985;color:#fff;font:inherit;font-weight:800;cursor:pointer}
 .desk summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+.desk details{border:1px solid #bfdbfe;border-radius:14px;padding:6px 16px;margin:10px 0;background:#f8fafc}
+.desk button:disabled{opacity:.45;cursor:not-allowed}
+#terms-banner{border-color:#f59e0b;background:#fffbeb}
 .desk pre{overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px}
 .chain{background:#eff6ff;padding:14px;border-radius:12px;font-weight:800;color:#075985;overflow-wrap:anywhere}
 .desk a{color:#075985;text-underline-offset:3px}
 .desk-hero a{color:#111827}
-.desk a:focus-visible,.desk button:focus-visible,.desk input:focus-visible,.desk select:focus-visible,.desk textarea:focus-visible,.desk summary:focus-visible,.table-scroll:focus-visible{outline:3px solid #f59e0b;outline-offset:3px}
+.desk a:focus-visible,.desk button:focus-visible,.desk input:focus-visible,.desk select:focus-visible,.desk textarea:focus-visible,.desk summary:focus-visible,.table-scroll:focus-visible{outline:3px solid #b45309;outline-offset:3px}
 .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .desk table{border-collapse:collapse;min-width:760px;width:100%}
 .desk caption{text-align:left;font-weight:800;padding:8px 0}
@@ -34,3 +37,56 @@
 .gate-fill{height:100%;background:#0369a1;border-radius:999px;min-width:0}
 @media(max-width:640px){.desk-hero{padding:28px 20px}.desk{padding:18px 14px 48px}.lede{font-size:18px}.actions a{flex:1 1 auto;justify-content:center}.card,.panel{padding:18px}}
 @media(prefers-reduced-motion:reduce){.desk *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+.skip-link{position:absolute;left:-9999px;top:0;background:#facc15;color:#111827;padding:12px 18px;font-weight:800;z-index:50}
+.skip-link:focus{left:12px;top:12px}
+.offline-notice{background:#fffbeb;border:2px solid #f59e0b;color:#78350f;border-radius:14px;padding:14px 18px;font-weight:700;margin:16px 0}
+.honeypot{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+.desk input::placeholder,.desk textarea::placeholder{color:#475569;opacity:1}
+.desk button:disabled{opacity:.65}
+@media(forced-colors:active){.desk a,.desk button,.card,.panel,.offline-notice{forced-color-adjust:auto;border:1px solid CanvasText}.gate-fill{background:Highlight}}
+
+.desk kbd{background:#0f172a;color:#fff;border-radius:6px;padding:2px 8px;font-family:ui-monospace,monospace;font-weight:700}
+.desk-hero label{color:#dbeafe}
+.desk-hero select{max-width:340px}
+.print-share-card{display:none}
+@media(prefers-color-scheme:dark){
+.desk{background:#0b1220;color:#e2e8f0;border-radius:24px}
+.card,.panel{background:#111c2e;border-color:#1e3a5f;box-shadow:none}
+.card span,.card strong{color:#7dd3fc}
+.desk a{color:#7dd3fc}
+.desk-hero a{color:#111827}
+.desk input,.desk select,.desk textarea{background:#0b1220;color:#f1f5f9;border-color:#94a3b8}
+.desk input::placeholder,.desk textarea::placeholder{color:#94a3b8}
+.desk button{background:#0369a1;color:#fff}
+.desk details{background:#0f1a2b;border-color:#1e3a5f}
+.desk pre{background:#0f1a2b;border-color:#1e3a5f;color:#e2e8f0}
+.chain{background:#0c2a44;color:#bae6fd}
+.desk th{background:#0c2a44;color:#e2e8f0}
+.desk th,.desk td{border-bottom-color:#1e3a5f}
+#terms-banner{background:#451a03;border-color:#f59e0b;color:#fde68a}
+.offline-notice{background:#451a03;border-color:#f59e0b;color:#fde68a}
+.gate-bar{background:#1e293b}
+.gate-fill{background:#38bdf8}
+.desk kbd{background:#e2e8f0;color:#0b1220}
+.desk a:focus-visible,.desk button:focus-visible,.desk input:focus-visible,.desk select:focus-visible,.desk textarea:focus-visible,.desk summary:focus-visible,.table-scroll:focus-visible{outline-color:#fbbf24}
+}
+@media print{
+@page{margin:14mm}
+.desk{max-width:none;padding:0;color:#000;background:#fff;font-size:12pt}
+.desk-hero,.actions,#desk-search,#onboarding-wizard,#terms-banner,#pidgin-draft-notice,#keyboard-help,.offline-notice,.skip-link{display:none!important}
+.desk>*{display:none!important}
+.desk>section.split:has(#share-pack),.desk>section[aria-labelledby="receipts"],.desk>.brand-footer{display:block!important}
+.desk>section.split>.panel:not(#share-pack){display:none!important}
+#share-pack>p,#share-pack>label{display:none!important}
+#share-pack>div>*:not(.print-share-card){display:none!important}
+.desk section{margin-top:18px}
+.card,.panel{background:#fff!important;color:#000!important;border:1px solid #000;box-shadow:none;break-inside:avoid}
+.desk button,.desk input,.desk select,.desk textarea,.desk label,.gate-bar{display:none!important}
+.desk a{color:#000;text-decoration:underline}
+.desk a[href^="http"]::after{content:" (" attr(href) ")";font-size:9pt;overflow-wrap:anywhere}
+.chain{background:#fff;color:#000;border:1px solid #000}
+.print-share-card{display:block;border:2px solid #000;border-radius:12px;padding:18px;margin-top:16px;break-inside:avoid;background:#fff;color:#000}
+.print-share-card pre{background:#fff;border:0;color:#000;white-space:pre-wrap}
+.brand-footer{background:#fff;color:#000;border:1px solid #000}
+.brand-footer strong{color:#000}
+}

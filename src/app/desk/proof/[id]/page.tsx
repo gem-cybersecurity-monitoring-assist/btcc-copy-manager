@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { proofReceiptById, proofReceiptSlugs } from "../../../../../lib/desk-discovery.ts";
 import "../../desk.css";
+import { deskMetadata } from "../../../../../lib/desk-seo.ts";
 
 export function generateStaticParams() { return proofReceiptSlugs().map((id) => ({ id })); }
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params; const r = proofReceiptById(id);
-  return { title: r ? `Proof receipt ${r.id} — GEM Crypto Desk` : "Receipt not found — GEM Crypto Desk" };
+  return r ? deskMetadata(`/desk/proof/${r.id}`) : { title: "Receipt not found — GEM Crypto Desk", robots: { index: false } };
 }
 // Proof League receipt detail — APPROVED-ONLY. Pending/recorded receipts and
 // paper/virtual test records get no page here (404): test money is never

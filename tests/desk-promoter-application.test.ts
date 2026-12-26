@@ -42,8 +42,9 @@ test("public form, owner queue, API and migration carry deferred-terms wording",
   const admin = readFileSync("src/components/desk-admin.tsx", "utf8");
   const route = readFileSync("src/app/api/desk/promoter-application/route.ts", "utf8");
   const migration = readFileSync("supabase/migrations/20261226_gem_promoter_applications.sql", "utf8");
-  assert.match(desk, /Apply for a child code — promoter application/);
-  assert.match(desk, /does not promise income, payout, rebate percentage or a child code/);
+  assert.match(desk, /t\("promoter\.applyTitle"\)/);
+  assert.match(readFileSync("lib/desk-i18n.ts", "utf8"), /Apply for a child code — promoter application/);
+  assert.match(readFileSync("lib/desk-i18n.ts", "utf8"), /does not promise income, payout, rebate percentage or a child code/);
   assert.match(desk, /Audience size/);
   assert.match(admin, /Promoter applications — owner review queue/);
   assert.match(admin, /memory-fallback/);

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { traderBySlug, traderDetail, traderDetailSlugs } from "../../../../../lib/desk-trader-detail.ts";
 import "../../desk.css";
+import { deskMetadata } from "../../../../../lib/desk-seo.ts";
 
 export function generateStaticParams() {
   return traderDetailSlugs().map((slug) => ({ slug }));
@@ -9,7 +10,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const t = traderBySlug(slug);
-  return { title: t ? `${t.venue} / ${t.name} — GEM Trader Scorecard` : "Trader not found — GEM Crypto Desk" };
+  return t ? { ...deskMetadata(`/desk/traders/${slug}`), title: `${t.venue} / ${t.name} — GEM Trader Scorecard` } : { title: "Trader not found — GEM Crypto Desk", robots: { index: false } };
 }
 
 // Public scorecard detail: recorded figures only, unknown stays unknown and
