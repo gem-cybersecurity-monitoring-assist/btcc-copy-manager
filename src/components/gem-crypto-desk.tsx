@@ -6,6 +6,7 @@ import { GUARDIAN_CHECKLIST, evaluateGuardian } from "../../lib/desk-guardian.ts
 import { traderSlug } from "../../lib/desk-trader-detail.ts";
 import { noPublishedNoteMessage } from "../../lib/desk-market-note.ts";
 import { REAL_RECEIPT, VERIFY_LINE } from "../../lib/desk-share-pack.ts";
+import { DESK_CATEGORIES, LEARN_MODULES, LEARN_STORAGE_KEY, learnProgress, parseLearnState, searchDeskSections } from "../../lib/desk-discovery.ts";
 
 const pages = [
   ["Desk", "Branded home, security protocol, official links", "Start"],
@@ -72,6 +73,15 @@ export function GemCryptoDesk() {
       if (r.ok) setReport({ platform: "Telegram", handle: "", profileUrl: "", description: "", contact: "", website: "" });
     } catch { setReportMsg("Report could not be sent — check connection, or email security@gemcybersecurityassist.com."); }
   }
+  const [searchQ, setSearchQ] = useState(""); const [searchCat, setSearchCat] = useState("All");
+  const searchResults = searchDeskSections(searchQ, searchCat);
+  const [learnDone, setLearnDone] = useState<Record<string, boolean>>({});
+  useEffect(() => { try { setLearnDone(parseLearnState(window.localStorage.getItem(LEARN_STORAGE_KEY))); } catch { /* local only */ } }, []);
+  function toggleLearn(id: string, checked: boolean) {
+    const next = { ...learnDone, [id]: checked }; setLearnDone(next);
+    try { window.localStorage.setItem(LEARN_STORAGE_KEY, JSON.stringify(next)); } catch { /* local only */ }
+  }
+  const learn = learnProgress(learnDone);
   async function copyShare(text: string) { try { await navigator.clipboard.writeText(text); setShareMsg("Copied. Paste it yourself — GEM does not post for you."); } catch { setShareMsg("Copy failed — select the text and copy manually."); } }
   return (
     <div className="desk">
@@ -96,6 +106,15 @@ export function GemCryptoDesk() {
           <h2>Asset-return engine</h2>
           <p>Bring back assets and value in a given time: $10 test, Market Economy, scorecard, Guardian, Proof League, receipt and rebate. No false-hope hook.</p>
         </article>
+      </section>
+
+      <section className="panel" id="desk-search" aria-label="Search and filter Desk sections">
+        <h2>Find your section — search / filter</h2>
+        <p>Search every Desk section, or filter by category. Results link to the section or detail page; searching sends nothing and changes nothing.</p>
+        <label>Search Desk<input autoComplete="off" value={searchQ} onChange={(e) => setSearchQ(e.target.value)} placeholder="rebate, Nigeria, guardian, receipt…" /></label>
+        <label>Category<select value={searchCat} onChange={(e) => setSearchCat(e.target.value)}>{DESK_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
+        <p role="status" aria-live="polite">{searchResults.length} section{searchResults.length === 1 ? "" : "s"} found{searchCat !== "All" ? ` in ${searchCat}` : ""}{searchQ.trim() ? ` for “${searchQ.trim()}”` : ""}.</p>
+        {searchResults.length ? <div className="grid">{searchResults.map((s) => <article className="card" key={s.id}><span>{s.category.toUpperCase()}</span><h3><a href={s.href}>{s.title}</a></h3><p>{s.summary}</p></article>)}</div> : <p>No section matches — clear the search or pick “All”. Official links stay on this page; admins never DM first.</p>}
       </section>
 
       <section aria-labelledby="flow">
@@ -170,6 +189,14 @@ export function GemCryptoDesk() {
         </div>
       </section>
 
+      <section className="panel" id="learn-checklist" aria-label="Learn module completion checklist">
+        <h2>Learn completion checklist — this device only</h2>
+        <p>Mark each module as you finish it. Progress is stored only in this browser (local storage) — never sent to GEM, never an account, and completing it unlocks nothing and activates nothing.</p>
+        {LEARN_MODULES.map((m) => <label key={m.id}><input type="checkbox" checked={!!learnDone[m.id]} onChange={(e) => toggleLearn(m.id, e.target.checked)} /> {m.title}</label>)}
+        <p className="chain" role="status" aria-live="polite">{learn.message} ({learn.pct}%)</p>
+        <div className="gate-bar" role="progressbar" aria-valuenow={learn.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Learn modules ${learn.done} of ${learn.total} complete`}><div className="gate-fill" style={{ width: `${learn.pct}%` }} /></div>
+      </section>
+
       <section className="panel" id="terms"><h2>Terms, privacy and risk</h2><p>Education and tools only, not financial advice. Crypto is volatile; you can lose money. Test with $10 first, understand before scaling. GEM may earn affiliate commission; rebate terms publish only after broker confirmation. No custody, no public auto-copy, no guaranteed profit. Privacy: collect only what ledger/support needs; never seed phrase, private key, password or OTP.</p></section>
 
       <section className="panel" id="scorecard-table"><h2>Trader Scorecard — known profiles, honest unknowns</h2><p>Scored on drawdown, leverage, follower PnL, profit-share and history — not headline return. Unknown stays blank as “unknown” and blocks PASS. Guardian gate: $10 test only, scale only after 20 closed trades net positive after fees, funding and profit-share, plus Leonard review.</p><div className="table-scroll" tabIndex={0} role="region" aria-label="Trader scorecard table, scrollable"><table><caption>Known trader profiles with honest unknown fields</caption><thead><tr><th scope="col">Venue / Trader</th><th scope="col">Drawdown</th><th scope="col">Leverage</th><th scope="col">Follower PnL</th><th scope="col">Profit-share</th><th scope="col">History</th><th scope="col">Pairs</th><th scope="col">Verdict</th><th scope="col">Note / checked</th></tr></thead><tbody>{seedTraders.map(t=>{const v=scoreTrader(t);return <tr key={t.venue+t.name}><td><a href={`/desk/traders/${traderSlug(t)}`}>{t.venue} / {t.name}</a></td><td>{blank(t.drawdownPct,"%")}</td><td>{blank(t.leverageMax,"x")}</td><td>{blank(t.followerPnlUsdt," USDT")}</td><td>{blank(t.profitSharePct,"%")}</td><td>{blank(t.historyDays," days")}</td><td>{t.pairs}</td><td><strong>{v.verdict}</strong> — {v.reasons.join("; ")}</td><td>{t.note} {t.checkedAt}.</td></tr>;})}</tbody></table></div><p>No trader here is activated by GEM. PASS would still mean Guardian $10 cap, TP60/SL30, copy-ongoing OFF, Auto Update OFF, kill switch — and Leonard approval before any activation.</p></section>
@@ -194,8 +221,8 @@ export function GemCryptoDesk() {
       <section className="panel" id="promoter-apply"><h2>Apply for a child code — promoter application</h2><p>People recommending people: apply to be reviewed for a child code under Root 7PSOT6. Leonard/GEM reviews every application before any code is recorded. <strong>Applying does not promise income, payout, rebate percentage or a child code.</strong> Promoter terms are deferred until Leonard/GEM publishes them with venue confirmation in writing. No money moves on application or approval, and this is not a public launch.</p><form onSubmit={submitApplication}><label>Your name<input autoComplete="name" required maxLength={80} value={app.name} onChange={e=>setApp({...app,name:e.target.value})} placeholder="Full name or promoter name"/></label><label>Handle (without @)<input autoComplete="off" required maxLength={60} value={app.handle} onChange={e=>setApp({...app,handle:e.target.value})} placeholder="yourhandle"/></label><label>Country<input autoComplete="country-name" required maxLength={60} value={app.country} onChange={e=>setApp({...app,country:e.target.value})} placeholder="Nigeria"/></label><label>Main channel<select value={app.channel} onChange={e=>setApp({...app,channel:e.target.value})}>{["Telegram","WhatsApp","X / Twitter","TikTok","YouTube","Instagram","Facebook","Community / offline","Other"].map(c=><option key={c} value={c}>{c}</option>)}</select></label><label>Audience size<select value={app.audienceSize} onChange={e=>setApp({...app,audienceSize:e.target.value})}>{["Under 100","100–1,000","1,001–10,000","10,001–100,000","Over 100,000"].map(c=><option key={c} value={c}>{c}</option>)}</select></label><label>Contact (email, @handle or phone — email/text only, GEM does not take calls)<input autoComplete="email" required maxLength={120} value={app.contact} onChange={e=>setApp({...app,contact:e.target.value})} placeholder="you@example.com"/></label><label aria-hidden="true" style={{position:"absolute",left:"-9999px",width:"1px",height:"1px",overflow:"hidden"}}>Website<input tabIndex={-1} autoComplete="off" value={app.website} onChange={e=>setApp({...app,website:e.target.value})}/></label><button type="submit">Submit application for owner review</button><p role="status" aria-live="polite">{appMsg}</p><p>Never enter seed phrase, private key, password or OTP here — GEM will never ask for them. Contact details go to the owner review queue only and are never shown publicly.</p></form></section>
 
       <section className="split" aria-label="Country packs">
-        <article className="panel"><h2>Country pack — Nigeria first</h2><ul><li><strong>Language:</strong> plain English first; local-language explanations only when reviewed, never machine-guessed financial terms.</li><li><strong>Payment access:</strong> confirm the user's own lawful funding route and venue eligibility before any deposit; never use another person's bank, card or account.</li><li><strong>Risk warnings:</strong> naira/dollar moves, transfer delays, fees and scams can change the real result. Start with the $10 test only after understanding; borrowed money is never trading money.</li><li><strong>Economy effect:</strong> inflation, interest rates, dollar strength, fuel/energy costs and money flow affect risk appetite and liquidity; thin liquidity can mean faster liquidations, so Market Economy can say watch or no-trade.</li><li><strong>Captain rule:</strong> a Nigeria captain explains and reports impersonators; they do not hold funds, promise returns or give personal financial advice.</li></ul></article>
-        <article className="panel"><h2>Country pack — USA</h2><ul><li><strong>Language:</strong> plain U.S. English, with affiliate disclosure and risk warning on every share card.</li><li><strong>Payment access:</strong> user checks state/venue eligibility, tax records and their own bank/card rules before funding; no VPN or false residency to bypass restrictions.</li><li><strong>Risk warnings:</strong> crypto is volatile and may not be suitable; leverage can liquidate quickly. Education/tools only, not financial advice.</li><li><strong>Economy effect:</strong> Federal Reserve rates, dollar strength, jobs/inflation data and market liquidity affect digital-asset risk; the daily note checks economy before chart.</li><li><strong>Captain rule:</strong> a USA captain shares official links only, keeps records, and escalates impersonators/support issues to GEM.</li></ul></article>
+        <article className="panel"><h2>Country pack — Nigeria first</h2><p><a href="/desk/countries/nigeria">Nigeria detail page →</a></p><ul><li><strong>Language:</strong> plain English first; local-language explanations only when reviewed, never machine-guessed financial terms.</li><li><strong>Payment access:</strong> confirm the user's own lawful funding route and venue eligibility before any deposit; never use another person's bank, card or account.</li><li><strong>Risk warnings:</strong> naira/dollar moves, transfer delays, fees and scams can change the real result. Start with the $10 test only after understanding; borrowed money is never trading money.</li><li><strong>Economy effect:</strong> inflation, interest rates, dollar strength, fuel/energy costs and money flow affect risk appetite and liquidity; thin liquidity can mean faster liquidations, so Market Economy can say watch or no-trade.</li><li><strong>Captain rule:</strong> a Nigeria captain explains and reports impersonators; they do not hold funds, promise returns or give personal financial advice.</li></ul></article>
+        <article className="panel"><h2>Country pack — USA</h2><p><a href="/desk/countries/usa">USA detail page →</a></p><ul><li><strong>Language:</strong> plain U.S. English, with affiliate disclosure and risk warning on every share card.</li><li><strong>Payment access:</strong> user checks state/venue eligibility, tax records and their own bank/card rules before funding; no VPN or false residency to bypass restrictions.</li><li><strong>Risk warnings:</strong> crypto is volatile and may not be suitable; leverage can liquidate quickly. Education/tools only, not financial advice.</li><li><strong>Economy effect:</strong> Federal Reserve rates, dollar strength, jobs/inflation data and market liquidity affect digital-asset risk; the daily note checks economy before chart.</li><li><strong>Captain rule:</strong> a USA captain shares official links only, keeps records, and escalates impersonators/support issues to GEM.</li></ul></article>
       </section>
 
       <section className="split" aria-label="Anti-fraud and share cards">
@@ -212,7 +239,7 @@ export function GemCryptoDesk() {
       <section aria-labelledby="receipts">
         <h2 id="receipts">Receipts and proof</h2>
         <div className="grid">
-          {receipts.map((r) => <article className="card" key={r.id}><span>RECEIPT {r.id}</span><h3>{r.amount}</h3><p><strong>Venue:</strong> {r.venue}</p><p>{r.source}</p><p><strong>Date:</strong> {r.date}</p><p><strong>Chain:</strong> {r.chain}</p><strong>{r.status}</strong></article>)}
+          {receipts.map((r) => <article className="card" key={r.id}><span>RECEIPT {r.id}</span><h3>{r.amount}</h3><p><strong>Venue:</strong> {r.venue}</p><p>{r.source}</p><p><strong>Date:</strong> {r.date}</p><p><strong>Chain:</strong> {r.chain}</p><strong>{r.status}</strong>{r.id === REAL_RECEIPT.receipt_id ? <p><a href={`/desk/proof/${r.id}`}>Approved receipt detail →</a></p> : <p>Test record — no proof detail page.</p>}</article>)}
         </div>
         <p>Receipt rule: source record first, publish second. No invented receipt, no cropped winner-only proof, no rebate percentage until the venue confirms it in writing.</p>
         <p className="chain">Telegram dry-run: GEM RECEIPT · BTCC-COMMISSION-2026-001 · 3.70 USDT · Root 7PSOT6 · approved</p>
