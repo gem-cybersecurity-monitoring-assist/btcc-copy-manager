@@ -10,6 +10,7 @@ const FIELDS: Record<DeskTable, string[]> = {
   gem_rebate_receipts: ["receipt_id","user_code","parent_code","root_code","source","gross_commission_usdt","user_rebate_usdt","parent_override_usdt","root_override_usdt","status","payout_ref"],
   gem_market_economy_notes: ["note_date","country","economy","liquidity","liquidation_risk","chart_insight","decision","evidence_url","status"],
   gem_desk_audit_log: [],
+  gem_promoter_applications: [],
   gem_trader_profiles: ["venue","name","drawdown_pct","leverage_max","follower_pnl_usdt","profit_share_pct","history_days","pairs","note","checked_at","verdict","status"],
 };
 const ok = (body: unknown, status = 200) => ({ status, body: body as Record<string, unknown> });
