@@ -24,7 +24,7 @@ test("country packs cover Nigeria and USA honestly", () => {
 test("anti-fraud rules and share templates are present without launch claim", () => {
   assert.match(desk, /Anti-fraud \/ impersonator rules/);
   assert.match(desk, /Admins never DM first/);
-  assert.match(desk, /Share-card text templates/);
-  assert.match(desk, /drafts for Leonard approval before public posting/);
-  assert.match(desk, /No Telegram posting from this page/);
+  assert.match(desk, /Share pack generator — approved records only/);
+  assert.match(desk, /Pending, paused, blocked or recorded-only records get no public pack/);
+  assert.match(desk, /Nothing is posted automatically/);
 });
