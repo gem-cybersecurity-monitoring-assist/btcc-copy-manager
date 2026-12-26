@@ -1,5 +1,5 @@
 import { listDesk } from "../../../../../lib/desk-ledger-store.ts";
-import { buildChildSharePack, buildReceiptSharePack, type ShareCodeRecord, type ShareReceiptRecord } from "../../../../../lib/desk-share-pack.ts";
+import { buildChildSharePack, buildReceiptSharePack, findReceipt, type ShareCodeRecord, type ShareReceiptRecord } from "../../../../../lib/desk-share-pack.ts";
 export const runtime = "nodejs";
 // Public read: share packs ONLY for ledger-approved records — active child
 // codes under root 7PSOT6 (?code=GEM-...) and approved/paid receipts
@@ -20,7 +20,7 @@ export async function GET(req: Request) {
       return Response.json({ pack });
     }
     const receipts = (await listDesk("gem_rebate_receipts")) as ShareReceiptRecord[];
-    const row = receipts.find((r) => String(r.receipt_id ?? "") === receipt);
+    const row = findReceipt(receipts, receipt);
     const pack = row ? buildReceiptSharePack(row) : null;
     if (!pack) return Response.json({ pack: null, error: "receipt_not_approved" }, { status: 404 });
     return Response.json({ pack });
