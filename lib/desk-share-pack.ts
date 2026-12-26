@@ -17,13 +17,13 @@ export const VERIFY_LINE =
 // The one real receipt on record. Labelled honestly: real BTCC affiliate
 // commission, recorded — not a rebate payout, not user earnings.
 export const REAL_RECEIPT = {
-  receipt_id: "BTCC-COMMISSION-2026",
+  receipt_id: "BTCC-COMMISSION-2026-001",
   source: "BTCC affiliate settlement",
   gross_commission_usdt: 3.7,
   user_code: ROOT_CODE,
   parent_code: null as string | null,
   root_code: ROOT_CODE,
-  status: "recorded",
+  status: "approved",
   label: "Real receipt — 3.70 USDT BTCC affiliate commission recorded 2026-12-23. This is commission received by GEM, not a rebate paid to a user and not a promise of future earnings.",
 };
 
@@ -32,7 +32,7 @@ export type ShareCodeRecord = {
   owner_label?: unknown; country?: unknown; status?: unknown;
 };
 export type ShareReceiptRecord = {
-  receipt_id?: unknown; source?: unknown; gross_commission_usdt?: unknown;
+  receipt_id?: unknown; source?: unknown; gross_commission_usdt?: unknown; user_rebate_usdt?: unknown;
   user_code?: unknown; parent_code?: unknown; root_code?: unknown; status?: unknown;
 };
 export type SharePack = {
@@ -46,6 +46,25 @@ const clean = (v: unknown, max = 120) => String(v ?? "").trim().replace(/\s+/g, 
 const SECRET_RE = /(seed phrase|private key|password|otp|mnemonic)/i;
 const CODE_RE = /^[A-Z0-9][A-Z0-9-]{1,23}$/;
 
+/** Canonical ledger receipt id; public alias without -001 resolves to it. */
+export const RECEIPT_ALIASES: Record<string,string> = { "BTCC-COMMISSION-2026": "BTCC-COMMISSION-2026-001" };
+export function normalizeReceiptId(v: unknown): string {
+  const id = clean(v, 60).toUpperCase();
+  return RECEIPT_ALIASES[id] ?? id;
+}
+export function findReceipt<T extends ShareReceiptRecord>(rows: T[], query: unknown): T | undefined {
+  const wanted = normalizeReceiptId(query);
+  return rows.find((r) => normalizeReceiptId(r.receipt_id) === wanted);
+}
+/** Gross commission when present; else recorded user_rebate amount (seed row carries 3.70 there). */
+export function receiptAmount(r: ShareReceiptRecord): { amount: number; kind: "gross commission" | "recorded amount" } | null {
+  const gross = Number(r.gross_commission_usdt);
+  if (Number.isFinite(gross) && gross > 0) return { amount: gross, kind: "gross commission" };
+  const rebate = Number(r.user_rebate_usdt);
+  if (Number.isFinite(rebate) && rebate > 0) return { amount: rebate, kind: "recorded amount" };
+  return null;
+}
+
 /** Approved = active in the ledger and chained to root 7PSOT6. */
 export function isShareableCode(r: ShareCodeRecord): boolean {
   const code = clean(r.code, 24).toUpperCase();
@@ -58,7 +77,7 @@ export function isShareableReceipt(r: ShareReceiptRecord): boolean {
   return (status === "approved" || status === "paid")
     && clean(r.root_code, 24).toUpperCase() === ROOT_CODE
     && clean(r.receipt_id, 60).length > 0
-    && Number.isFinite(Number(r.gross_commission_usdt));
+    && receiptAmount(r) !== null;
 }
 
 export function deskCodeLink(code: string): string {
@@ -98,17 +117,18 @@ export function buildChildSharePack(r: ShareCodeRecord): SharePack | null {
 export function buildReceiptSharePack(r: ShareReceiptRecord, opts: { adminPreview?: boolean } = {}): SharePack | null {
   const approved = isShareableReceipt(r);
   if (!approved && !opts.adminPreview) return null;
-  const id = clean(r.receipt_id, 60);
-  const amount = Number(r.gross_commission_usdt);
-  if (!id || !Number.isFinite(amount) || clean(r.root_code, 24).toUpperCase() !== ROOT_CODE) return null;
+  const id = normalizeReceiptId(r.receipt_id);
+  const amt = receiptAmount(r);
+  const amount = amt?.amount ?? NaN;
+  if (!id || !amt || !Number.isFinite(amount) || clean(r.root_code, 24).toUpperCase() !== ROOT_CODE) return null;
   const source = clean(r.source, 120) || "Source record on file";
   if (SECRET_RE.test(source)) return null;
   const chain = [ROOT_CODE, clean(r.parent_code, 24).toUpperCase(), clean(r.user_code, 24).toUpperCase()].filter(Boolean).join(" → ");
-  const amountText = `${amount.toFixed(2)} USDT`;
+  const amountText = `${amount.toFixed(2)} USDT`; const amountKind = amt.kind;
   const realNote = id === REAL_RECEIPT.receipt_id ? ` ${REAL_RECEIPT.label}` : "";
   const watermark = approved ? "" : "ADMIN PREVIEW — NOT APPROVED FOR PUBLIC SHARING. ";
   const link = `${OFFICIAL_DESK_URL}#receipts`;
-  const body = `${watermark}Receipt ${id}: ${amountText} gross commission — ${source}. Code chain: ${chain}. Status: ${clean(r.status, 20)}.${realNote} Receipt rule: source record first, publish second. Losers and costs are shown beside wins; paper/virtual records are test money, never earnings.`;
-  const xBody = `${watermark}GEM receipt ${id}: ${amountText} gross commission (${source}), chain ${chain}. Proof first, no guaranteed profit.`;
+  const body = `${watermark}Receipt ${id}: ${amountText} ${amountKind} — ${source}. Code chain: ${chain}. Status: ${clean(r.status, 20)}.${realNote} Receipt rule: source record first, publish second. Losers and costs are shown beside wins; paper/virtual records are test money, never earnings.`;
+  const xBody = `${watermark}GEM receipt ${id}: ${amountText} ${amountKind} (${source}), chain ${chain}. Proof first, no guaranteed profit.`;
   return pack("receipt", `GEM Crypto Desk — receipt ${id}`, link, body, xBody);
 }
