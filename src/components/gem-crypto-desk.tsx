@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { blank, scoreTrader, seedTraders } from "../../lib/desk-scorecard.ts";
 import { gateProgressPct, journalGates, venueDetails } from "../../lib/desk-venues-journal.ts";
 import { noPublishedNoteMessage } from "../../lib/desk-market-note.ts";
+import { REAL_RECEIPT, VERIFY_LINE } from "../../lib/desk-share-pack.ts";
 
 const pages = [
   ["Desk", "Branded home, security protocol, official links", "Start"],
@@ -45,6 +46,18 @@ export function GemCryptoDesk() {
       if (r.ok) setApp({ name: "", handle: "", country: "", channel: "Telegram", audienceSize: "Under 100", contact: "", website: "" });
     } catch { setAppMsg("Application could not be sent — check connection and try again."); }
   }
+  const [shareInput, setShareInput] = useState(""); const [sharePack, setSharePack] = useState<any>(null); const [shareMsg, setShareMsg] = useState("");
+  async function generateSharePack(kind: string) {
+    const value = shareInput.trim(); if (!value) { setShareMsg("Enter an approved child code or approved receipt ID first."); return; }
+    setShareMsg("Checking the ledger for an approved record…"); setSharePack(null);
+    try {
+      const r = await fetch(`/api/desk/share-pack?${kind}=${encodeURIComponent(value)}`);
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.pack) { setSharePack(j.pack); setShareMsg("Approved record found — copy-ready share pack below. Nothing is posted automatically."); }
+      else setShareMsg("No approved record with that code/ID. Share packs are generated only for active child codes under Root 7PSOT6 and approved receipts — pending, paused or recorded-only records get no public pack.");
+    } catch { setShareMsg("Share pack check could not run — try again later."); }
+  }
+  async function copyShare(text: string) { try { await navigator.clipboard.writeText(text); setShareMsg("Copied. Paste it yourself — GEM does not post for you."); } catch { setShareMsg("Copy failed — select the text and copy manually."); } }
   return (
     <div className="desk">
       <header className="desk-hero">
@@ -171,7 +184,7 @@ export function GemCryptoDesk() {
 
       <section className="split" aria-label="Anti-fraud and share cards">
         <article className="panel"><h2>Anti-fraud / impersonator rules</h2><ul><li>Official links only from this Desk page; check the code chain reads Root 7PSOT6 before joining.</li><li>Admins never DM first and never ask seed phrase, private key, password, OTP or remote access.</li><li>Reject anyone promising guaranteed profit, asking you to send money to a personal wallet, or telling you to hide activity from your bank.</li><li>Fake receipts, self-referral abuse, wash activity or stolen identity can void promoter credit after review.</li><li>Report impersonators with screenshot, username, link and time; do not argue or send them money to “verify”.</li></ul></article>
-        <article className="panel"><h2>Share-card text templates</h2><p className="chain">GEM Crypto Desk — test and understand first. $10 test, Market Economy, scorecard, Guardian, receipt proof. Root 7PSOT6 → {shareCode}. No guaranteed profit. Official link only.</p><p className="chain">Nigeria: learn before you risk. Economy → liquidity → liquidation risk → chart → trade/watch/no-trade. Root 7PSOT6 → {shareCode}. Admins never DM first.</p><p className="chain">USA: education and tools, not financial advice. Check eligibility, disclose affiliate commission, keep your own custody. Root 7PSOT6 → {shareCode}.</p><p>Templates are drafts for Leonard approval before public posting. No Telegram posting from this page.</p></article>
+        <article className="panel" id="share-pack"><h2>Share pack generator — approved records only</h2><p>Copy-ready Telegram / WhatsApp / X text for an <strong>approved child code</strong> (active in the ledger under Root 7PSOT6) or an <strong>approved receipt</strong>. Pending, paused, blocked or recorded-only records get no public pack. No income promise, no false-hope hook, official links only.</p><label>Approved child code or receipt ID<input autoComplete="off" value={shareInput} onChange={e=>setShareInput(e.target.value)} placeholder="GEM-YOURHANDLE or receipt ID"/></label><p><button type="button" onClick={() => generateSharePack("code")}>Generate child-code share pack</button><button type="button" onClick={() => generateSharePack("receipt")}>Generate receipt share card</button></p><p role="status" aria-live="polite">{shareMsg}</p>{sharePack ? <div><p className="chain">{sharePack.qrPlaceholder}</p><h3>{sharePack.title}</h3><label>Telegram / WhatsApp text<textarea readOnly rows={8} value={sharePack.telegram}/></label><button type="button" onClick={() => copyShare(sharePack.telegram)}>Copy Telegram/WhatsApp text</button><label>X text (280 max)<textarea readOnly rows={3} value={sharePack.x}/></label><button type="button" onClick={() => copyShare(sharePack.x)}>Copy X text</button></div> : null}<p>{REAL_RECEIPT.label} Its share card unlocks publicly only after Leonard approves the receipt in Admin.</p><p>{VERIFY_LINE}</p></article>
       </section>
 
       <section className="split" id="support-security" aria-label="Support and security flow">
