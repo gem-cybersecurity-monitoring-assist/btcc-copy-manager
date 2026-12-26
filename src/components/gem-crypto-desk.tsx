@@ -118,7 +118,7 @@ export function GemCryptoDesk() {
         <h2>Market Economy daily note</h2>
         <p>Expert flow: economic situation → liquidity → liquidation risk → chart insight → Guardian trade / watch / no-trade. Country pack adds language, rules, payment access, currency and risk warnings.</p>
         {dailyNote?.note ? <div><p><strong>Latest published note — {dailyNote.note.note_date} ({dailyNote.note.country}) — Guardian: {String(dailyNote.note.decision).toUpperCase()}</strong></p><ul><li><strong>Economy:</strong> {dailyNote.note.economy}</li><li><strong>Liquidity:</strong> {dailyNote.note.liquidity}</li><li><strong>Liquidation risk:</strong> {dailyNote.note.liquidation_risk}</li><li><strong>Chart insight:</strong> {dailyNote.note.chart_insight}</li></ul></div> : <p>{dailyNote?.message || noPublishedNoteMessage}</p>}
-        <p>Flow: draft → review → approved → published. Telegram preview is dry-run only from an approved note; nothing posts automatically.</p>
+        <p>Flow: draft → review → approved → published. Telegram preview is dry-run only from an approved note; nothing posts automatically. <a href="/desk/market-notes">Published note archive →</a></p>
       </section>
 
       <section aria-labelledby="public-pages"><h2 id="public-pages">Public pages</h2><div className="grid">
