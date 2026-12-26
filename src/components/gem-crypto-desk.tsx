@@ -40,11 +40,11 @@ export function GemCryptoDesk() {
         <p className="eyebrow">GEM Cybersecurity-Monitoring Assist</p>
         <h1>GEM Crypto Desk</h1>
         <p className="lede">Unified online crypto platform. Mitigate risk of losing. Test and understand first. $10 start, genuine rebate benefit, no false-hope hook.</p>
-        <div className="actions">
+        <nav className="actions" aria-label="Desk sections and official links">
           <a href="/copy-center/unified">Open Copy Center</a><a href="#start">Start</a><a href="#scorecard">Scorecard</a><a href="#proof">Proof</a><a href="#terms">Terms</a><a href="/desk/admin">Admin</a>
-          <a href="https://partner.btcc.com/us/c/7PSOT6">BTCC user link</a>
-          <a href="https://partner.btcc.com/us/b/7PSOT6">BTCC agent link</a>
-        </div>
+          <a href="https://partner.btcc.com/us/c/7PSOT6" aria-label="BTCC user link, affiliate code 7PSOT6">BTCC user link</a>
+          <a href="https://partner.btcc.com/us/b/7PSOT6" aria-label="BTCC agent link, affiliate code 7PSOT6">BTCC agent link</a>
+        </nav>
         <p className="disclosure">Affiliate disclosure: GEM may earn commission. No custody, no guaranteed profit, no public auto-copy.</p>
       </header>
 
@@ -75,9 +75,9 @@ export function GemCryptoDesk() {
         <article className="panel">
           <h2>Root promo code</h2>
           <p>Your code is root. Child code spreads, parent override and root override stay recorded. Child codes are created only inside GEM ledger and cannot detach.</p>
-          <label>Root code<input value={parent} onChange={(e) => setParent(e.target.value.toUpperCase())} /></label>
-          <label>Child code<input value={child} placeholder="PROMOTER1" onChange={(e) => setChild(e.target.value.toUpperCase())} /></label>
-          <p className="chain">{chain}</p>
+          <label>Root code<input autoComplete="off" value={parent} onChange={(e) => setParent(e.target.value.toUpperCase())} /></label>
+          <label>Child code<input autoComplete="off" value={child} placeholder="PROMOTER1" onChange={(e) => setChild(e.target.value.toUpperCase())} /></label>
+          <p className="chain" aria-live="polite">Code chain: {chain}</p>
         </article>
         <article className="panel">
           <h2>Security infrastructure</h2>
@@ -97,12 +97,13 @@ export function GemCryptoDesk() {
         <p>Flow: draft → review → approved → published. Telegram preview is dry-run only from an approved note; nothing posts automatically.</p>
       </section>
 
-      <section className="grid" aria-label="Public pages">
+      <section aria-labelledby="public-pages"><h2 id="public-pages">Public pages</h2><div className="grid">
         <article className="card" id="start"><span>START</span><h3>Start Here</h3><p>$10 test. Test and understand first. Affiliate disclosure. No custody.</p><strong>Hands to Signal</strong></article>
         <article className="card" id="learn"><span>LEARN</span><h3>Academy</h3><p>7-day risk course: economy, liquidity, liquidation, sizing, journal.</p><strong>Hands to Proof League</strong></article>
         <article className="card" id="scorecard"><span>SCORECARD</span><h3>Trader Scorecard</h3><p>Drawdown, leverage, follower PnL, consistency. Unknown risk blocks eligible.</p><strong>Hands to Guardian</strong></article>
         <article className="card" id="proof"><span>PROOF</span><h3>Proof League</h3><p>20 closed trades, fees, funding, profit-share, losers shown, receipts first.</p><strong>Hands to Rebate</strong></article>
         <article className="card" id="support"><span>SUPPORT</span><h3>Support / Security</h3><p>Official links only. Report impersonators. Admins never DM first.</p><strong>Hands to Desk</strong></article>
+        </div>
       </section>
 
       <section className="panel" id="start-journey">
@@ -132,9 +133,9 @@ export function GemCryptoDesk() {
 
       <section className="panel" id="terms"><h2>Terms, privacy and risk</h2><p>Education and tools only, not financial advice. Crypto is volatile; you can lose money. Test with $10 first, understand before scaling. GEM may earn affiliate commission; rebate terms publish only after broker confirmation. No custody, no public auto-copy, no guaranteed profit. Privacy: collect only what ledger/support needs; never seed phrase, private key, password or OTP.</p></section>
 
-      <section className="panel" id="scorecard-table"><h2>Trader Scorecard — known profiles, honest unknowns</h2><p>Scored on drawdown, leverage, follower PnL, profit-share and history — not headline return. Unknown stays blank as “unknown” and blocks PASS. Guardian gate: $10 test only, scale only after 20 closed trades net positive after fees, funding and profit-share, plus Leonard review.</p><div style={{overflowX:"auto"}}><table><thead><tr><th>Venue / Trader</th><th>Drawdown</th><th>Leverage</th><th>Follower PnL</th><th>Profit-share</th><th>History</th><th>Pairs</th><th>Verdict</th><th>Note / checked</th></tr></thead><tbody>{seedTraders.map(t=>{const v=scoreTrader(t);return <tr key={t.venue+t.name}><td>{t.venue} / {t.name}</td><td>{blank(t.drawdownPct,"%")}</td><td>{blank(t.leverageMax,"x")}</td><td>{blank(t.followerPnlUsdt," USDT")}</td><td>{blank(t.profitSharePct,"%")}</td><td>{blank(t.historyDays," days")}</td><td>{t.pairs}</td><td><strong>{v.verdict}</strong> — {v.reasons.join("; ")}</td><td>{t.note} {t.checkedAt}.</td></tr>;})}</tbody></table></div><p>No trader here is activated by GEM. PASS would still mean Guardian $10 cap, TP60/SL30, copy-ongoing OFF, Auto Update OFF, kill switch — and Leonard approval before any activation.</p></section>
+      <section className="panel" id="scorecard-table"><h2>Trader Scorecard — known profiles, honest unknowns</h2><p>Scored on drawdown, leverage, follower PnL, profit-share and history — not headline return. Unknown stays blank as “unknown” and blocks PASS. Guardian gate: $10 test only, scale only after 20 closed trades net positive after fees, funding and profit-share, plus Leonard review.</p><div className="table-scroll" tabIndex={0} role="region" aria-label="Trader scorecard table, scrollable"><table><caption>Known trader profiles with honest unknown fields</caption><thead><tr><th scope="col">Venue / Trader</th><th scope="col">Drawdown</th><th scope="col">Leverage</th><th scope="col">Follower PnL</th><th scope="col">Profit-share</th><th scope="col">History</th><th scope="col">Pairs</th><th scope="col">Verdict</th><th scope="col">Note / checked</th></tr></thead><tbody>{seedTraders.map(t=>{const v=scoreTrader(t);return <tr key={t.venue+t.name}><td>{t.venue} / {t.name}</td><td>{blank(t.drawdownPct,"%")}</td><td>{blank(t.leverageMax,"x")}</td><td>{blank(t.followerPnlUsdt," USDT")}</td><td>{blank(t.profitSharePct,"%")}</td><td>{blank(t.historyDays," days")}</td><td>{t.pairs}</td><td><strong>{v.verdict}</strong> — {v.reasons.join("; ")}</td><td>{t.note} {t.checkedAt}.</td></tr>;})}</tbody></table></div><p>No trader here is activated by GEM. PASS would still mean Guardian $10 cap, TP60/SL30, copy-ongoing OFF, Auto Update OFF, kill switch — and Leonard approval before any activation.</p></section>
 
-      <section className="panel"><h2>Scorecard + Guardian check</h2><label>Drawdown %<input value={dd} onChange={e=>setDd(e.target.value)} placeholder="unknown"/></label><label>Leverage x<input value={lev} onChange={e=>setLev(e.target.value)} placeholder="unknown"/></label><label>Follower PnL USDT<input value={fp} onChange={e=>setFp(e.target.value)} placeholder="unknown"/></label><p className="chain">{verdict}</p><p>Guardian: $10 max, BTCUSDT first, copy-ongoing OFF, Auto Update OFF, kill switch.</p></section>
+      <section className="panel"><h2>Scorecard + Guardian check</h2><label>Drawdown %<input inputMode="decimal" autoComplete="off" value={dd} onChange={e=>setDd(e.target.value)} placeholder="unknown"/></label><label>Leverage x<input inputMode="decimal" autoComplete="off" value={lev} onChange={e=>setLev(e.target.value)} placeholder="unknown"/></label><label>Follower PnL USDT<input inputMode="decimal" autoComplete="off" value={fp} onChange={e=>setFp(e.target.value)} placeholder="unknown"/></label><p className="chain" role="status" aria-live="polite">Guardian verdict: {verdict}</p><p>Guardian: $10 max, BTCUSDT first, copy-ongoing OFF, Auto Update OFF, kill switch.</p></section>
 
       <section aria-labelledby="venue-detail">
         <h2 id="venue-detail">Venue detail — what each venue does in one flow</h2>
@@ -173,6 +174,11 @@ export function GemCryptoDesk() {
         <p>Receipt rule: source record first, publish second. No invented receipt, no cropped winner-only proof, no rebate percentage until the venue confirms it in writing.</p>
         <p className="chain">Telegram dry-run: GEM RECEIPT · BTCC-COMMISSION-2026 · 3.70 USDT · Root 7PSOT6 · recorded</p>
       </section>
+
+      <footer className="brand-footer">
+        <p><strong>GEM Cybersecurity-Monitoring Assist — GEM Crypto Desk.</strong> Security and privacy visibly attached: official links only, no custody, no public auto-copy, no seed phrase/private key/password/OTP ever requested.</p>
+        <p>Education and tools only, not financial advice. No guaranteed profit. Public launch and rebate terms remain subject to Leonard approval and venue confirmation in writing.</p>
+      </footer>
     </div>
   );
 }
