@@ -1,5 +1,5 @@
 import { readServiceStoreConfig } from "./connection-store.ts";
-export type DeskTable = "gem_promo_codes" | "gem_rebate_receipts" | "gem_market_economy_notes";
+export type DeskTable = "gem_promo_codes" | "gem_rebate_receipts" | "gem_market_economy_notes" | "gem_desk_audit_log";
 async function call(path: string, init: RequestInit = {}) {
   const { config, missing } = readServiceStoreConfig(process.env);
   if (!config) throw new Error("not_configured:" + missing.join(","));
@@ -13,3 +13,14 @@ async function call(path: string, init: RequestInit = {}) {
 export const listDesk = (table: DeskTable) => call(`/rest/v1/${table}?select=*&order=created_at.desc&limit=100`);
 export const insertDesk = (table: DeskTable, row: Record<string, unknown>) => call(`/rest/v1/${table}`, { method: "POST", body: JSON.stringify(row) });
 export const updateDesk = (table: DeskTable, id: string, row: Record<string, unknown>) => call(`/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(row) });
+
+// Audit log is best-effort until Leonard approves applying its migration live:
+// a missing table must never block the underlying admin action.
+export async function insertAudit(action: string, entityTable: string, entityId: string | null, detail: Record<string, unknown> = {}): Promise<boolean> {
+  try { await insertDesk("gem_desk_audit_log", { action, entity_table: entityTable, entity_id: entityId, actor_label: "owner", detail }); return true; }
+  catch { return false; }
+}
+export async function listAudit(): Promise<{ audit: unknown[]; auditAvailable: boolean }> {
+  try { return { audit: await listDesk("gem_desk_audit_log"), auditAvailable: true }; }
+  catch { return { audit: [], auditAvailable: false }; }
+}
