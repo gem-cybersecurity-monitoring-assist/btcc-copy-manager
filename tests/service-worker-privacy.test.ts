@@ -8,9 +8,9 @@ test("service-worker activation removes legacy response caches and preserves unr
   const handlers: Record<string, Function> = {};
   const names = new Set(["btcc-live-manager-v2", "btcc-live-manager-v1", "unrelated"]);
   let claimed = 0, skipped = 0;
-  vm.runInNewContext(source, {
-    self: { addEventListener: (name: string, fn: Function) => handlers[name] = fn, skipWaiting: async () => skipped++, clients: { claim: async () => claimed++ } },
-    caches: { keys: async () => [...names], delete: async (name: string) => names.delete(name) },
+  vm.runInNewContext(source, { URL, Response,
+    self: { addEventListener: (name: string, fn: Function) => handlers[name] = fn, skipWaiting: async () => skipped++, clients: { claim: async () => claimed++ }, location: { origin: "https://app.test" } },
+    caches: { keys: async () => [...names], delete: async (name: string) => names.delete(name), open: async () => ({ add: async () => undefined }) },
   });
   let pending: Promise<unknown>;
   handlers.install({ waitUntil: (promise: Promise<unknown>) => pending = promise }); await pending!;
@@ -23,8 +23,8 @@ test("authenticated responses are network-only and offline failures never reveal
   let offline = false;
   const calls: unknown[] = [];
   const response = { body: "private-workspace" };
-  vm.runInNewContext(source, {
-    self: { addEventListener: (name: string, fn: Function) => handlers[name] = fn },
+  vm.runInNewContext(source, { URL, Response,
+    self: { addEventListener: (name: string, fn: Function) => handlers[name] = fn, location: { origin: "https://app.test" } },
     caches: new Proxy({}, { get() { throw Error("fetch must never consult or populate the response cache"); } }),
     fetch: async (request: unknown, options: unknown) => { calls.push({ request, options }); if (offline) throw Error("offline"); return response; },
   });
