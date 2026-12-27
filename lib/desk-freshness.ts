@@ -6,16 +6,19 @@ export const BTCC_USER_LINK = "https://partner.btcc.com/us/c/7PSOT6";
 export const BTCC_AGENT_LINK = "https://partner.btcc.com/us/b/7PSOT6";
 export const TELEGRAM_ANNOUNCEMENTS_LINK = "https://t.me/gemcryptodeskannouncements";
 export const TELEGRAM_GROUP_LINK = "https://t.me/+0s4Z0wU0z6ZhYTlk";
+export const TELEGRAM_BOT_LINK = "https://t.me/gem_crypto_desk_bot";
 
 export const OFFICIAL_LINKS = [
   { id: "desk", label: "GEM Crypto Desk (official page)", href: DESK_URL, note: "Start here. Check every other link against this page." },
   { id: "telegram-announcements", label: "GEM Crypto Desk Announcements (Telegram)", href: TELEGRAM_ANNOUNCEMENTS_LINK, note: "Official announcements channel. Admins never DM first; do not trust lookalike handles or DM links." },
   { id: "telegram-group", label: "GEM Crypto Desk group (Telegram)", href: TELEGRAM_GROUP_LINK, note: "Official discussion group. Start in Start Here, follow the pinned route, and report impersonators." },
+  { id: "telegram-bot", label: "GEM Crypto Desk Handler bot (Telegram)", href: TELEGRAM_BOT_LINK, note: "Customer helper bot. Tap Start, then /menu for official links, Guardian $10 check, market, proof and support. Never send seed phrase, OTP or password." },
   { id: "btcc-user", label: "BTCC user link — code 7PSOT6", href: BTCC_USER_LINK, note: "For clients joining BTCC. Affiliate disclosure applies; rebate terms are not published until BTCC confirms them in writing." },
   { id: "btcc-agent", label: "BTCC agent link — code 7PSOT6", href: BTCC_AGENT_LINK, note: "For human promoter agents bringing clients. No income promise; exact commission/rebate rate pending written confirmation." },
 ] as const;
 
-// Leonard approved publishing these exact Telegram links on Desk 2026-12-27.
+// Leonard approved publishing these exact Telegram links on Desk 2026-12-27,
+// including Handler bot link everywhere 2026-12-27.
 export const TELEGRAM_OFFICIAL_LINK: string = TELEGRAM_ANNOUNCEMENTS_LINK;
 export const TELEGRAM_PLACEHOLDER =
   "Do not trust any Telegram link sent by DM; admins never DM first.";

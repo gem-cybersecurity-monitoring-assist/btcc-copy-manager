@@ -8,6 +8,7 @@ import {
   OFFICIAL_LINKS,
   PAPER_TESTING_STATUS,
   TELEGRAM_ANNOUNCEMENTS_LINK,
+  TELEGRAM_BOT_LINK,
   TELEGRAM_GROUP_LINK,
   TELEGRAM_OFFICIAL_LINK,
   calendarAgeDays,
@@ -22,10 +23,12 @@ test("official links are exact, including Leonard-approved Telegram links", () =
   assert.equal(BTCC_AGENT_LINK, "https://partner.btcc.com/us/b/7PSOT6");
   assert.equal(TELEGRAM_ANNOUNCEMENTS_LINK, "https://t.me/gemcryptodeskannouncements");
   assert.equal(TELEGRAM_GROUP_LINK, "https://t.me/+0s4Z0wU0z6ZhYTlk");
+  assert.equal(TELEGRAM_BOT_LINK, "https://t.me/gem_crypto_desk_bot");
   assert.deepEqual(OFFICIAL_LINKS.map((l) => l.href), [
     DESK_URL,
     TELEGRAM_ANNOUNCEMENTS_LINK,
     TELEGRAM_GROUP_LINK,
+    TELEGRAM_BOT_LINK,
     BTCC_USER_LINK,
     BTCC_AGENT_LINK,
   ]);
@@ -35,7 +38,7 @@ test("official links are exact, including Leonard-approved Telegram links", () =
   assert.match(desk, /OFFICIAL_LINKS\.map/);
   assert.match(desk, /TELEGRAM_PLACEHOLDER/);
   const discovery = readFileSync("lib/desk-discovery.ts", "utf8");
-  assert.match(discovery, /Telegram announcements and group/);
+  assert.match(discovery, /Telegram announcements, group and Handler bot/);
   assert.doesNotMatch(discovery, /official link pending/);
 });
 
