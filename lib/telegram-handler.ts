@@ -16,11 +16,13 @@ export const BTCC_USER_LINK = "https://partner.btcc.com/us/c/7PSOT6";
 export const BTCC_AGENT_LINK = "https://partner.btcc.com/us/b/7PSOT6";
 export const ANNOUNCEMENTS_URL = "https://t.me/gemcryptodeskannouncements";
 export const GROUP_INVITE_URL = "https://t.me/+0s4Z0wU0z6ZhYTlk";
+export const HANDLER_BOT_URL = "https://t.me/gem_crypto_desk_bot";
 
 export const OFFICIAL_LINKS = [
   { id: "desk", label: "GEM Crypto Desk (official page)", href: DESK_URL },
   { id: "announcements", label: "GEM Crypto Desk Announcements", href: ANNOUNCEMENTS_URL },
   { id: "group-invite", label: "GEM Crypto Desk group invite", href: GROUP_INVITE_URL },
+  { id: "handler-bot", label: "GEM Crypto Desk Handler bot", href: HANDLER_BOT_URL },
   { id: "btcc-user", label: "BTCC user link — code 7PSOT6", href: BTCC_USER_LINK },
   { id: "btcc-agent", label: "BTCC agent link — code 7PSOT6", href: BTCC_AGENT_LINK },
 ] as const;
