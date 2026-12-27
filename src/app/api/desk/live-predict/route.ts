@@ -13,23 +13,28 @@ const kalshi = (s: string) =>
 
 export async function GET() {
   try {
-    const [btc, sol, btcTick, solTick, candles] = await Promise.all([
+    const [btc, sol, btcTick, solTick, candles, solCandles] = await Promise.all([
       kalshi("KXBTC15M"), kalshi("KXSOL15M"),
       getJson("https://api.exchange.coinbase.com/products/BTC-USD/ticker"),
       getJson("https://api.exchange.coinbase.com/products/SOL-USD/ticker"),
       getJson("https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60"),
+      getJson("https://api.exchange.coinbase.com/products/SOL-USD/candles?granularity=60"),
     ]);
-    const openTs = Date.parse(btc.open) / 1000;
-    const history = (candles as number[][])
-      .filter((r) => r[0] >= openTs - 60)
-      .sort((a, b) => a[0] - b[0])
-      .map((r) => ({ t: r[0] * 1000, p: Number(r[4]) }));
+    const hist = (rows: unknown, open: string) => {
+      const openTs = Date.parse(open) / 1000;
+      return (rows as number[][])
+        .filter((r) => r[0] >= openTs - 60)
+        .sort((a, b) => a[0] - b[0])
+        .map((r) => ({ t: r[0] * 1000, p: Number(r[4]) }));
+    };
+    const history = hist(candles, btc.open);
+    const historySol = hist(solCandles, sol.open);
     return Response.json({
       ok: true, checkedAt: new Date().toISOString(),
       source: "Kalshi markets (Phantom Predict) · spot Coinbase",
       btc: { ...btc, price: Number(btcTick.price) },
       sol: { ...sol, price: Number(solTick.price) },
-      history,
+      history, historySol,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     return Response.json({ ok: false, error: String(e), checkedAt: new Date().toISOString() },

@@ -25,7 +25,8 @@ const tools = [
 
 export function WorkspaceNavigation() {
   const path = usePathname();
-  if (!path || path === "/copy-center") return null;
+  // Standalone public live review: no site chrome/nav (Leonard 2026-12-27).
+  if (!path || path === "/copy-center" || path === "/desk/live") return null;
   if (["/account", "/sign-in", "/forgot-password", "/reset-password"].includes(path)) return (
     <header className="gem-route-header">
       <div className="gem-route-header-inner">
