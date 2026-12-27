@@ -17,7 +17,7 @@ test("Copy Center and BTCC control room have separate pages", () => {
     existsSync(new URL("../src/app/copy-trading/layout.tsx", import.meta.url)),
   );
   assert.match(read("src/app/page.tsx"), /redirect/);
-  assert.ok(read("src/app/page.tsx").includes('redirect("/copy-center")'));
+  assert.ok(read("src/app/page.tsx").includes('redirect("/desk")'));
   assert.match(read("src/app/advanced-btcc/page.tsx"), /ManagerShell/);
   assert.match(read("src/app/copy-trading/page.tsx"), /IntelligenceEngine/);
 });
