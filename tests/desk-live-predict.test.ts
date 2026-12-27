@@ -26,3 +26,17 @@ test("live page: websocket ticks, no GIF, preview-only", () => {
   assert.match(cfg, /frame-ancestors https:\/\/web\.telegram\.org/);
   assert.match(cfg, /connect-src 'self' wss:\/\/ws-feed\.exchange\.coinbase\.com/);
 });
+
+test("live page standalone: no chrome/fake pills, functional controls", () => {
+  const page = readFileSync("src/app/desk/live/page.tsx", "utf8");
+  assert.doesNotMatch(page, /"Home", "Trade", "Predict"|More tools|Copy Center|Accounts|Opportunities/);
+  assert.match(page, /setAsset\(a\)/); // BTC/SOL selector + cards switch chart
+  assert.match(page, /setSide\(/); // Up/Down selectable preview side
+  assert.match(page, /No placement here/);
+  assert.match(page, /Window closed — next 15-minute market/); // rollover state
+  assert.match(page, /Last real frame kept, nothing faked/); // error state
+  const nav = readFileSync("src/components/workspace-navigation.tsx", "utf8");
+  assert.match(nav, /path === "\/desk\/live"\) return null/); // no site chrome
+  const api = readFileSync("src/app/api/desk/live-predict/route.ts", "utf8");
+  assert.match(api, /historySol/);
+});
