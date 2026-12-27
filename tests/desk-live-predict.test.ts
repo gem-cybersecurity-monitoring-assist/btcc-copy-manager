@@ -16,7 +16,7 @@ test("kalshi parse: active market, target, up/down", () => {
 });
 
 test("live page: websocket ticks, no GIF, preview-only", () => {
-  const page = readFileSync("src/app/desk/live/page.tsx", "utf8");
+  const page = readFileSync("src/components/live-predict.tsx", "utf8");
   assert.match(page, /wss:\/\/ws-feed\.exchange\.coinbase\.com/);
   assert.match(page, /api\/desk\/live-predict/);
   assert.match(page, /Preview only — not advice/);
@@ -28,7 +28,9 @@ test("live page: websocket ticks, no GIF, preview-only", () => {
 });
 
 test("live page standalone: no chrome/fake pills, functional controls", () => {
-  const page = readFileSync("src/app/desk/live/page.tsx", "utf8");
+  const page = readFileSync("src/components/live-predict.tsx", "utf8");
+  const standalone = readFileSync("src/app/desk/live/page.tsx", "utf8");
+  assert.match(standalone, /variant="full"/);
   assert.doesNotMatch(page, /"Home", "Trade", "Predict"|More tools|Copy Center|Accounts|Opportunities/);
   assert.match(page, /setAsset\(a\)/); // BTC/SOL selector + cards switch chart
   assert.match(page, /setSide\(/); // Up/Down selectable preview side
@@ -48,4 +50,14 @@ test("kalshi no-quote window: up/down null, never fake 0/100", () => {
       no_ask_dollars: "1.0000", open_time: "2026-12-27T19:30:00Z", close_time: "2026-12-27T19:45:00Z" },
   ]});
   assert.equal(m.up, null); assert.equal(m.down, null);
+});
+
+test("live preview embedded across Desk, shared store, compact variant", () => {
+  const desk = readFileSync("src/components/gem-crypto-desk.tsx", "utf8");
+  assert.ok((desk.match(/LivePredict variant="compact"/g) || []).length >= 4);
+  assert.match(desk, /id="live-showcase"/);
+  const comp = readFileSync("src/components/live-predict.tsx", "utf8");
+  assert.match(comp, /data-live-predict=/);
+  assert.match(comp, /Open full live review/);
+  assert.equal((comp.match(/new WebSocket/g) || []).length, 1); // shared store
 });
