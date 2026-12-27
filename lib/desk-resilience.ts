@@ -18,3 +18,9 @@ export function bundleVerdict(label:string, kb:number, budgetKb:number){
     message: `${label}: ${Math.round(kb)} kB first-load JS vs ${budgetKb} kB budget — ${kb <= budgetKb ? "within budget" : "OVER BUDGET, split or lazy-load before launch"}.` };
 }
 export const A11Y_CHECKS = ["skip link to main content","one h1, ordered headings","all inputs labelled","44px tap targets","visible focus outline","live regions for status","tables captioned + scroll region labelled","reduced-motion respected","forced-colors support","honeypot hidden from assistive tech and keyboard"] as const;
+export type AdminGate = "checking" | "owner" | "sign-in";
+export function adminGateState(ledgerStatus: number | null): AdminGate {
+  if (ledgerStatus === null) return "checking";
+  return ledgerStatus >= 200 && ledgerStatus < 300 ? "owner" : "sign-in";
+}
+export const ADMIN_SIGN_IN_MESSAGE = "Owner sign-in required. Desk admin records, forms and queues load only after Leonard signs in. Never enter seed phrase, private key, password or OTP on this page.";
