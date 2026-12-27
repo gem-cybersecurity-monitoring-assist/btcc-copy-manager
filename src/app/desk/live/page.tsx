@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 
 type Asset = "BTC" | "SOL";
-type Mkt = { ticker: string; target: number; up: number; down: number; yesAsk: number; noAsk: number; close: string; price: number };
+type Mkt = { ticker: string; target: number; up: number | null; down: number | null; yesAsk: number; noAsk: number; close: string; price: number };
 type Tick = { t: number; p: number };
 const money = (v: number) => "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -116,8 +116,8 @@ export default function LivePredict() {
           <div style={{ width: `${m?.up ?? 50}%`, height: "100%", background: "#22e66e", transition: "width .4s" }} />
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
-          <span style={{ color: "#22e66e", fontWeight: 700 }}>Up {m?.up ?? "…"}%</span>
-          <span style={{ color: "#ff3b46", fontWeight: 700 }}>Down {m?.down ?? "…"}%</span>
+          <span style={{ color: "#22e66e", fontWeight: 700 }}>Up {m?.up ?? "—"}{m?.up != null ? "%" : ""}</span>
+          <span style={{ color: "#ff3b46", fontWeight: 700 }}>Down {m?.down ?? "—"}{m?.down != null ? "%" : ""}</span>
         </div>
       </button>
     );
@@ -159,7 +159,7 @@ export default function LivePredict() {
               style={{ flex: 1, padding: 16, borderRadius: 18, cursor: "pointer", font: "inherit", fontSize: 20, fontWeight: 800,
                 border: side === s ? `2px solid ${s === "up" ? "#22e66e" : "#ff3b46"}` : "2px solid transparent",
                 background: s === "up" ? "#0e3c22" : "#461218", color: s === "up" ? "#22e66e" : "#ff3b46" }}>
-              {s === "up" ? "Up" : "Down"} {s === "up" ? mkt?.up ?? "…" : mkt?.down ?? "…"}%
+              {s === "up" ? "Up" : "Down"} {(s === "up" ? mkt?.up : mkt?.down) ?? "—"}{(s === "up" ? mkt?.up : mkt?.down) != null ? "%" : ""}
             </button>
           ))}
         </div>

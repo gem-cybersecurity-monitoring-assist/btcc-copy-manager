@@ -40,3 +40,12 @@ test("live page standalone: no chrome/fake pills, functional controls", () => {
   const api = readFileSync("src/app/api/desk/live-predict/route.ts", "utf8");
   assert.match(api, /historySol/);
 });
+
+test("kalshi no-quote window: up/down null, never fake 0/100", () => {
+  const m = parseKalshiMarket({ markets: [
+    { status: "active", ticker: "KXBTC15M-Y", floor_strike: 50199.94,
+      last_price_dollars: "0.0000", yes_bid_dollars: "0.0000", yes_ask_dollars: "0.0000",
+      no_ask_dollars: "1.0000", open_time: "2026-12-27T19:30:00Z", close_time: "2026-12-27T19:45:00Z" },
+  ]});
+  assert.equal(m.up, null); assert.equal(m.down, null);
+});

@@ -9,7 +9,7 @@ export const LIVE_PREDICT_URL = "https://btcc-copy-manager.vercel.app/desk/live"
 export const COINBASE_WS = "wss://ws-feed.exchange.coinbase.com";
 
 export type PredictMarket = {
-  ticker: string; target: number; up: number; down: number;
+  ticker: string; target: number; up: number | null; down: number | null;
   yesAsk: number; noAsk: number; open: string; close: string;
 };
 
@@ -21,10 +21,12 @@ export function parseKalshiMarket(payload: unknown): PredictMarket {
   const m = active[0];
   const last = Number(m.last_price_dollars) || 0;
   const yes = last || (Number(m.yes_bid_dollars) + Number(m.yes_ask_dollars)) / 2;
-  const up = Math.round(yes * 100);
+  // No trades/quotes yet this window (all zero): honest null, never fake 0/100.
+  const quoted = yes > 0 && yes < 1;
+  const up = quoted ? Math.round(yes * 100) : null;
   return {
     ticker: String(m.ticker), target: Number(m.floor_strike),
-    up, down: 100 - up,
+    up, down: up === null ? null : 100 - up,
     yesAsk: Number(m.yes_ask_dollars), noAsk: Number(m.no_ask_dollars),
     open: String(m.open_time), close: String(m.close_time),
   };
