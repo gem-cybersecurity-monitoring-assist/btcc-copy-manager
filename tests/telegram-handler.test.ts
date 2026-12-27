@@ -138,9 +138,7 @@ test("extractUrls reads text and text_link entities", () => {
     text: "see https://scam.example/a, and t.me/fakechannel",
     entities: [{ type: "text_link", offset: 0, length: 3, url: "https://hidden.example" }],
   });
-  assert.ok(urls.includes("https://scam.example/a"));
-  assert.ok(urls.includes("t.me/fakechannel"));
-  assert.ok(urls.includes("https://hidden.example"));
+  assert.deepEqual([...urls].sort(), ["https://hidden.example", "https://scam.example/a", "t.me/fakechannel"]);
 });
 
 test("callback verify_ok confirms; menu callbacks route to commands", () => {
