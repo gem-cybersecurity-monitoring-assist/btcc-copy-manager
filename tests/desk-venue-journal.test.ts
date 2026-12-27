@@ -14,11 +14,13 @@ test("every venue carries honest status, unlock step and risk note", () => {
   assert.ok(venueDetails.slice(3).every((v) => /monitoring/i.test(v.status)));
 });
 
-test("journal gates are test money with real checked figures only", () => {
+test("journal gates are test money, figures in review, no stale headline", () => {
   assert.equal(journalGates.length, 2);
-  assert.match(journalGates[0].detail, /3 open, 0 closed, -1\.89 USDT/);
-  assert.match(journalGates[1].detail, /0\/20 closed, virtual 10 USDT/);
+  assert.match(journalGates[0].detail, /figures in review.*Updated 2026-12-26/);
+  assert.match(journalGates[1].detail, /figures in review.*not earnings/);
+  assert.ok(journalGates.every((g) => g.closed === null));
   assert.ok(journalGates.every((g) => /Test money/.test(g.moneyLabel) && g.target === 20));
+  assert.equal(gateProgressPct(null, 20), 0);
   assert.equal(gateProgressPct(0, 20), 0);
   assert.equal(gateProgressPct(10, 20), 50);
   assert.equal(gateProgressPct(25, 20), 100);

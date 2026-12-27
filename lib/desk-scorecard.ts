@@ -30,7 +30,7 @@ export function scoreTrader(p: TraderProfile): { verdict: Verdict; reasons: stri
 }
 // Seed only figures already recorded in GEM checks; unknown stays null/blank.
 export const seedTraders: TraderProfile[] = [
-  { venue: "BTCC", name: "好犬", drawdownPct: null, leverageMax: null, followerPnlUsdt: null, profitSharePct: null, historyDays: null, pairs: "BTCUSDT only (prepared settings)", note: "WATCH — copy prepared, NOT activated. 10 USDT max, TP60/SL30, copy-ongoing/Auto Update OFF. Funding was 0.13 vs 10 USDT needed.", checkedAt: "Checked 2026-12-22, mirror 0/20 at 2026-12-25" },
+  { venue: "BTCC", name: "好犬", drawdownPct: null, leverageMax: null, followerPnlUsdt: null, profitSharePct: null, historyDays: null, pairs: "BTCUSDT only (prepared settings)", note: "WATCH — copy prepared, NOT activated. 10 USDT max, TP60/SL30, copy-ongoing/Auto Update OFF. Funding was 0.13 vs 10 USDT needed.", checkedAt: "Checked 2026-12-22; virtual mirror testing, figures in review, updated 2026-12-26" },
   { venue: "Bitget", name: "Hedge-Trader", drawdownPct: 1.15, leverageMax: 5, followerPnlUsdt: 7574.26, profitSharePct: 11, historyDays: 39, pairs: "ETH/BTC", note: "WATCH — cleanest risk profile but history under 90 days. Minimum copy verified 200 USDT total — no $10 test possible on Bitget.", checkedAt: "Scored 2026-12-22" },
   { venue: "Hyperliquid", name: "HLP", drawdownPct: 5.68, leverageMax: null, followerPnlUsdt: null, profitSharePct: 0, historyDays: 1327, pairs: "Multi-asset vault (not BTC/ETH only)", note: "Benchmark only — eligibility pending (restricted-jurisdiction banner seen); 4-day lockup. Not a $10 copy test.", checkedAt: "Scored 2026-12-22" },
 ];
