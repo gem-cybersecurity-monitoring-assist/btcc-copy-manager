@@ -149,13 +149,13 @@ export function GemCryptoDesk() {
   const printCard = buildPrintShareCard(sharePack);
   async function copyShare(text: string) { try { await navigator.clipboard.writeText(text); setShareMsg("Copied. Paste it yourself — GEM does not post for you."); } catch { setShareMsg("Copy failed — select the text and copy manually."); } }
   return (
-    <div className="desk"><DeskOfflineNotice />
+    <div className="desk market-home" data-market-home="file-style"><DeskOfflineNotice />
       <header className="desk-hero">
-        <p className="eyebrow">GEM Cybersecurity-Monitoring Assist</p>
+        <p className="eyebrow">● GEM · Verified source first</p>
         <h1>GEM Crypto Desk</h1>
         <p className="lede">{t("hero.lede")}</p>
         <nav className="actions" aria-label="Desk sections and official links">
-          <a href="/copy-center/unified">Open Copy Center</a><a href="#start">{t("nav.start")}</a><a href="#scorecard">{t("nav.scorecard")}</a><a href="#proof">{t("nav.proof")}</a><a href="#terms">{t("nav.terms")}</a><a href="/desk/admin">Admin</a><button type="button" aria-expanded={helpOpen} aria-controls="keyboard-help" onClick={() => setHelpOpen((v) => !v)}>{t("keyboard.open")}</button>
+          <a href="/copy-center/unified">Open Copy Center</a><a href="#start">{t("nav.start")}</a><a href="#scorecard">{t("nav.scorecard")}</a><a href="#proof">{t("nav.proof")}</a><a href="#terms">{t("nav.terms")}</a><button type="button" aria-expanded={helpOpen} aria-controls="keyboard-help" onClick={() => setHelpOpen((v) => !v)}>{t("keyboard.open")}</button>
           <a href="https://partner.btcc.com/us/c/7PSOT6" aria-label="BTCC user link, affiliate code 7PSOT6">BTCC user link</a>
           <a href="https://partner.btcc.com/us/b/7PSOT6" aria-label="BTCC agent link, affiliate code 7PSOT6">BTCC agent link</a>
         </nav>
