@@ -15,10 +15,12 @@ export const DESK_URL = "https://btcc-copy-manager.vercel.app/desk";
 export const BTCC_USER_LINK = "https://partner.btcc.com/us/c/7PSOT6";
 export const BTCC_AGENT_LINK = "https://partner.btcc.com/us/b/7PSOT6";
 export const ANNOUNCEMENTS_URL = "https://t.me/gemcryptodeskannouncements";
+export const GROUP_INVITE_URL = "https://t.me/+0s4Z0wU0z6ZhYTlk";
 
 export const OFFICIAL_LINKS = [
   { id: "desk", label: "GEM Crypto Desk (official page)", href: DESK_URL },
   { id: "announcements", label: "GEM Crypto Desk Announcements", href: ANNOUNCEMENTS_URL },
+  { id: "group-invite", label: "GEM Crypto Desk group invite", href: GROUP_INVITE_URL },
   { id: "btcc-user", label: "BTCC user link — code 7PSOT6", href: BTCC_USER_LINK },
   { id: "btcc-agent", label: "BTCC agent link — code 7PSOT6", href: BTCC_AGENT_LINK },
 ] as const;
@@ -46,6 +48,9 @@ export interface TelegramUser {
   is_bot?: boolean;
   first_name?: string;
   username?: string;
+  /** Injected member status ("creator" | "administrator" | ...) when known. */
+  status?: string;
+  is_admin?: boolean;
 }
 
 export interface TelegramChat {
@@ -72,6 +77,12 @@ export interface TelegramMessage {
   caption_entities?: TelegramMessageEntity[];
   new_chat_members?: TelegramUser[];
   message_thread_id?: number;
+  /** Anonymous-admin posts carry sender_chat === the group itself. */
+  sender_chat?: TelegramChat;
+  /** Injected by getChatMember enrichment when sender info is available. */
+  sender_status?: string;
+  sender_is_admin?: boolean;
+  author_signature?: string;
 }
 
 export interface TelegramCallbackQuery {
@@ -127,6 +138,7 @@ export function officialLinksText(): string {
     "",
     `Desk: ${DESK_URL}`,
     `Announcements: ${ANNOUNCEMENTS_URL}`,
+    `Group invite: ${GROUP_INVITE_URL}`,
     `BTCC clients (code ${ROOT_CODE}): ${BTCC_USER_LINK}`,
     `BTCC agents (code ${ROOT_CODE}): ${BTCC_AGENT_LINK}`,
     "",
@@ -369,9 +381,25 @@ export function isOfficialLink(raw: string): boolean {
     return path === `/us/c/${ROOT_CODE}` || path === `/us/b/${ROOT_CODE}`;
   }
   if (host === "t.me") {
-    return path === "/gemcryptodeskannouncements" || path === `/${HANDLER_BOT_USERNAME}`;
+    return path === "/gemcryptodeskannouncements" || path === "/+0s4Z0wU0z6ZhYTlk" || path === `/${HANDLER_BOT_USERNAME}`;
   }
   return false;
+}
+
+const ADMIN_STATUSES = new Set(["creator", "administrator"]);
+
+/**
+ * True when sender info in the update shows group owner/admin.
+ * Telegram updates do not normally carry member status; the webhook route /
+ * polling responder enriches group link messages via getChatMember
+ * (sender_status). Anonymous admins post with sender_chat === the group.
+ */
+export function senderIsGroupAdmin(message: TelegramMessage): boolean {
+  if (message.sender_is_admin || message.from?.is_admin) return true;
+  for (const status of [message.sender_status, message.from?.status]) {
+    if (status && ADMIN_STATUSES.has(status.toLowerCase())) return true;
+  }
+  return message.sender_chat?.id !== undefined && message.sender_chat.id === message.chat.id;
 }
 
 const SECRET_SOLICITATION =
@@ -512,6 +540,9 @@ export function handleUpdate(update: TelegramUpdate): HandlerAction[] {
   }
 
   const badUrls = extractUrls(message).filter((url) => !isOfficialLink(url));
+  // Group owner/admins are exempt from link deletion (secret solicitation
+  // above is still removed for everyone).
+  if (badUrls.length > 0 && isGroup && senderIsGroupAdmin(message)) return actions;
   if (badUrls.length > 0) {
     if (isGroup) {
       actions.push({ method: "deleteMessage", params: { chat_id: chatId, message_id: message.message_id } });

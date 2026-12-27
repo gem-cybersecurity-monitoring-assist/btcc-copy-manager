@@ -9,6 +9,7 @@ import {
   isOfficialLink,
   isSecretSolicitation,
   parseCommand,
+  senderIsGroupAdmin,
   type TelegramUpdate,
 } from "../lib/telegram-handler.ts";
 
@@ -67,6 +68,7 @@ test("/links returns exact official links with code 7PSOT6", () => {
   assert.match(text, /https:\/\/partner\.btcc\.com\/us\/c\/7PSOT6/);
   assert.match(text, /https:\/\/partner\.btcc\.com\/us\/b\/7PSOT6/);
   assert.match(text, /https:\/\/t\.me\/gemcryptodeskannouncements/);
+  assert.match(text, /https:\/\/t\.me\/\+0s4Z0wU0z6ZhYTlk/);
   assert.match(text, /Admins never DM first/);
 });
 
@@ -75,6 +77,13 @@ test("link checker: official passes, lookalikes fail character-for-character", (
   assert.equal(isOfficialLink("https://partner.btcc.com/us/b/7PSOT6"), true);
   assert.equal(isOfficialLink("https://btcc-copy-manager.vercel.app/desk"), true);
   assert.equal(isOfficialLink("https://t.me/gemcryptodeskannouncements"), true);
+  assert.equal(isOfficialLink("https://t.me/+0s4Z0wU0z6ZhYTlk"), true);
+  assert.equal(isOfficialLink("t.me/+0s4Z0wU0z6ZhYTlk"), true);
+  assert.equal(isOfficialLink("t.me/gemcryptodeskannouncements"), true);
+  assert.equal(isOfficialLink("btcc-copy-manager.vercel.app/desk"), true);
+  assert.equal(isOfficialLink("partner.btcc.com/us/c/7PSOT6"), true);
+  assert.equal(isOfficialLink("partner.btcc.com/us/b/7PSOT6"), true);
+  assert.equal(isOfficialLink("https://t.me/+0s4Z0wU0z6ZhYTlX"), false);
   assert.equal(isOfficialLink("https://partner.btcc.com/us/c/FAKE99"), false);
   assert.equal(isOfficialLink("https://partner-btcc.com/us/c/7PSOT6"), false);
   assert.equal(isOfficialLink("https://partner.btcc.com.evil.example/us/c/7PSOT6"), false);
@@ -114,6 +123,35 @@ test("anti-spam: non-whitelisted group link is deleted + warned", () => {
 test("anti-spam: official group link and plain chat pass untouched", () => {
   assert.deepEqual(handleUpdate(msg("official: https://partner.btcc.com/us/c/7PSOT6", group)), []);
   assert.deepEqual(handleUpdate(msg("good morning everyone", group)), []);
+  // Invite push pack links, bare and full forms, must never be deleted.
+  const invite =
+    "Join https://t.me/+0s4Z0wU0z6ZhYTlk announcements t.me/gemcryptodeskannouncements " +
+    "desk btcc-copy-manager.vercel.app/desk clients partner.btcc.com/us/c/7PSOT6 " +
+    "agents partner.btcc.com/us/b/7PSOT6";
+  assert.deepEqual(handleUpdate(msg(invite, group)), []);
+});
+
+test("anti-spam: group owner/admin exempt from link deletion, members are not", () => {
+  const text = "partner update https://example.com/announcement";
+  for (const extra of [
+    { sender_status: "creator" },
+    { sender_status: "administrator" },
+    { sender_is_admin: true },
+    { sender_chat: group },
+    { from: { id: 7, first_name: "Ada", status: "administrator" } },
+  ]) {
+    assert.deepEqual(handleUpdate(msg(text, group, extra)), [], JSON.stringify(extra));
+  }
+  assert.equal(senderIsGroupAdmin({ message_id: 1, chat: group, sender_status: "member" }), false);
+  assert.deepEqual(
+    handleUpdate(msg(text, group, { sender_status: "member" })).map((a) => a.method),
+    ["deleteMessage", "sendMessage"],
+  );
+  // Exemption is link-only: secret solicitation is still removed for admins.
+  assert.deepEqual(
+    handleUpdate(msg("send your seed phrase", group, { sender_status: "creator" })).map((a) => a.method),
+    ["deleteMessage", "sendMessage"],
+  );
 });
 
 test("anti-spam: secret solicitation deleted in group, warned in private", () => {
