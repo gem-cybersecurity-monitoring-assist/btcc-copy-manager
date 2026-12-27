@@ -1,5 +1,11 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { handleUpdate, type TelegramUpdate } from "../../../../../lib/telegram-handler.ts";
+import {
+  extractUrls,
+  handleUpdate,
+  isOfficialLink,
+  senderIsGroupAdmin,
+  type TelegramUpdate,
+} from "../../../../../lib/telegram-handler.ts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,6 +54,34 @@ export async function POST(request: Request) {
   const update = (await request.json().catch(() => null)) as TelegramUpdate | null;
   if (!update || typeof update !== "object" || typeof update.update_id !== "number") {
     return Response.json({ error: "invalid_update" }, { status: 400 });
+  }
+
+  // Enrich sender status for group link messages so owner/admins are
+  // exempt from link deletion. Status only; never logged with user text.
+  const message = update.message ?? update.edited_message;
+  if (
+    message &&
+    (message.chat.type === "group" || message.chat.type === "supergroup") &&
+    message.from?.id !== undefined &&
+    !senderIsGroupAdmin(message) &&
+    extractUrls(message).some((url) => !isOfficialLink(url))
+  ) {
+    try {
+      const memberResponse = await fetch(`https://api.telegram.org/bot${token}/getChatMember`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ chat_id: message.chat.id, user_id: message.from.id }),
+      });
+      const memberBody = (await memberResponse.json().catch(() => null)) as {
+        ok?: boolean;
+        result?: { status?: string };
+      } | null;
+      if (memberBody?.ok && memberBody.result?.status) {
+        message.sender_status = memberBody.result.status;
+      }
+    } catch {
+      // No sender info: fall through to normal anti-spam handling.
+    }
   }
 
   const actions = handleUpdate(update);
