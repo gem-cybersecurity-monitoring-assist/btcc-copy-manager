@@ -5,6 +5,7 @@ import { REAL_RECEIPT, isShareableReceipt, normalizeReceiptId } from "./desk-sha
 
 export type DeskSection = { id: string; title: string; category: string; keywords: string; href: string; summary: string };
 export const DESK_SECTIONS: DeskSection[] = [
+  { id: "official-links", title: "Official links — verify here first", category: "Support", keywords: "official links btcc user agent 7psot6 desk telegram verify impersonator", href: "/desk#official-links", summary: "Desk, BTCC user and agent links with code 7PSOT6. Telegram official link pending approval — no DM link is trusted." },
   { id: "start", title: "Start — $10 test journey", category: "Start", keywords: "begin deposit test understand disclosure journey", href: "/desk#start-journey", summary: "Page-by-page journey: note, scorecard, Guardian, $10 test, code chain, receipt, support." },
   { id: "market-economy", title: "Market Economy daily note", category: "Signal", keywords: "economy liquidity liquidation chart note country decision no-trade", href: "/desk/market-notes", summary: "Economy first, then liquidity, liquidation risk, chart, trade/watch/no-trade. Published archive." },
   { id: "learn", title: "Learn — risk academy modules", category: "Learn", keywords: "academy course modules drawdown leverage rebate risk journal", href: "/desk#learn-modules", summary: "Six modules: economy, scorecard fields, rebate flow, risks, venues, journal habit." },

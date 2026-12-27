@@ -1,6 +1,8 @@
 // Venue detail + journal gate data for GEM Crypto Desk.
 // Honest labels only: monitoring is not live trading, prepared is not activated,
-// paper/virtual figures are test money, never earnings. Checked 2026-12-25/26.
+// paper/virtual figures are test money, never earnings, and are not
+// headlined: dated testing status only, exact figures in review.
+import { PAPER_TESTING_STATUS, calendarAgeDays, relativeAgeLabel } from "./desk-freshness.ts";
 
 export type VenueStatusKind = "prepared-not-activated" | "read-only" | "monitoring" | "not-live";
 export type VenueDetail = {
@@ -83,7 +85,7 @@ export type JournalGate = {
   id: string;
   label: string;
   detail: string;
-  closed: number;
+  closed: number | null; // null = figures in review, no headline count
   target: number;
   moneyLabel: string;
 };
@@ -92,23 +94,23 @@ export const journalGates: JournalGate[] = [
   {
     id: "paper-forward",
     label: "Paper-forward — Donchian + funding-maker",
-    detail: "3 open, 0 closed, -1.89 USDT net entry costs + funding, exit costs uncharged. Checked 2026-12-25. Daily check cadence; review after 20 closed paper trades or 30 days from 2026-12-22.",
-    closed: 0,
+    detail: "Testing — figures in review. Updated " + PAPER_TESTING_STATUS.updatedAt + ". Daily check cadence; review after 20 closed paper trades or 30 days from 2026-12-22. Paper is not earnings.",
+    closed: null,
     target: 20,
     moneyLabel: "Test money — paper, not earnings",
   },
   {
     id: "haogou-mirror",
     label: "好犬 virtual mirror — BTCC prepared, not activated",
-    detail: "0/20 closed, virtual 10 USDT unchanged. Mirrors the prepared settings only; no real copy, no deposit, no activation.",
-    closed: 0,
+    detail: "Testing — figures in review. Updated " + PAPER_TESTING_STATUS.updatedAt + ". Mirrors the prepared settings only; no real copy, no deposit, no activation. Virtual is not earnings.",
+    closed: null,
     target: 20,
     moneyLabel: "Test money — virtual, not earnings",
   },
 ];
 
-export function gateProgressPct(closed: number, target: number): number {
-  if (!Number.isFinite(closed) || !Number.isFinite(target) || target <= 0) return 0;
+export function gateProgressPct(closed: number | null, target: number): number {
+  if (closed === null || !Number.isFinite(closed) || !Number.isFinite(target) || target <= 0) return 0;
   return Math.min(100, Math.max(0, Math.round((closed / target) * 100)));
 }
 
@@ -116,13 +118,13 @@ export function gateProgressPct(closed: number, target: number): number {
 // Stale never upgrades itself — refresh means a real re-check, not a timer.
 export const VENUE_REFRESH_DAYS = 7;
 export function venueFreshness(checkedAt: string, now: Date = new Date()): { ageDays: number; stale: boolean; label: string } {
-  const checked = new Date(checkedAt + "T00:00:00Z").getTime();
-  if (!Number.isFinite(checked)) return { ageDays: -1, stale: true, label: "Last checked: unknown — treat as stale, re-check before trusting" };
-  const ageDays = Math.max(0, Math.floor((now.getTime() - checked) / 86400000));
+  const ageDays = calendarAgeDays(checkedAt, now);
+  if (ageDays === null) return { ageDays: -1, stale: true, label: "Last checked: unknown — treat as stale, re-check before trusting" };
   const stale = ageDays > VENUE_REFRESH_DAYS;
+  const when = relativeAgeLabel(checkedAt, now);
   return { ageDays, stale, label: stale
-    ? `Last checked ${checkedAt} (${ageDays} days ago) — STALE, refresh check due; do not treat as current`
-    : `Last checked ${checkedAt} (${ageDays} day${ageDays === 1 ? "" : "s"} ago)` };
+    ? `Last checked ${checkedAt} (${when}) — STALE, refresh check due; do not treat as current`
+    : `Last checked ${checkedAt} (${when})` };
 }
 export const VENUE_KIND_LABEL: Record<VenueStatusKind, string> = {
   "prepared-not-activated": "Prepared — NOT activated",
