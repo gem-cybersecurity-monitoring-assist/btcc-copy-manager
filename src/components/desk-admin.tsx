@@ -1,12 +1,13 @@
 "use client";
 import { AdminSessionWarning, DeskOfflineNotice } from "./desk-resilience.tsx";
+import { adminGateState, ADMIN_SIGN_IN_MESSAGE, type AdminGate } from "../../lib/desk-resilience.ts";
 import { useEffect, useState } from "react";
 type Data = { codes?: any[]; receipts?: any[]; notes?: any[]; audit?: any[]; auditAvailable?: boolean; traders?: any[]; tradersAvailable?: boolean; error?: string };
 import { scoreTrader } from "../../lib/desk-scorecard.ts";
 import { buildChildSharePack, buildReceiptSharePack } from "../../lib/desk-share-pack.ts";
 import { guardianDecisions, nextNoteStatus, noteChecklist, noteCountries, noteFlow, noteReadyForReview, telegramDryRunPack, telegramPreview } from "../../lib/desk-market-note.ts";
 export function DeskAdmin() {
-  const [data, setData] = useState<Data>({}); const [msg, setMsg] = useState("Loading owner ledger…");
+  const [data, setData] = useState<Data>({}); const [msg, setMsg] = useState("Loading owner ledger…"); const [gate, setGate] = useState<AdminGate>("checking");
   const [child, setChild] = useState(""); const [parent, setParent] = useState("7PSOT6");
   const [trader, setTrader] = useState({venue:"BTCC",name:"",drawdown:"",leverage:"",followerPnl:"",profitShare:"",historyDays:"",pairs:"",note:""});
   const [note, setNote] = useState({note_date:new Date().toISOString().slice(0,10),country:"Nigeria",economy:"",liquidity:"",liquidation_risk:"",chart_insight:"",decision:"watch"});
@@ -31,7 +32,7 @@ export function DeskAdmin() {
   async function loadReports() { const r = await fetch("/api/desk/impersonator-report"); const j = await r.json().catch(() => ({})); if (r.ok) { setReports(j.reports || []); setReportsStorage(j.storage || ""); } }
   async function reviewReport(id: string, status: string) { const r = await fetch("/api/desk/impersonator-report", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, status }) }); setMsg(r.ok ? `Impersonator report ${status}.` : "Report update failed. Check owner sign-in."); if (r.ok) loadReports(); }
   async function loadOps(){ const r=await fetch("/api/desk/admin-ops"); const j=await r.json().catch(()=>({})); if(r.ok) setOps(j); }
-  async function load() { loadOps(); const r = await fetch("/api/desk/ledger"); const j = await r.json().catch(() => ({})); setData(j); setMsg(r.ok ? "Owner ledger loaded." : "Owner sign-in required or ledger unavailable."); loadApps(); loadReports(); }
+  async function load() { const r = await fetch("/api/desk/ledger").catch(() => null); const j = r ? await r.json().catch(() => ({})) : {}; setGate(adminGateState(r ? r.status : 0)); if (!r || !r.ok) { setData({}); setMsg(ADMIN_SIGN_IN_MESSAGE); return; } setData(j); setMsg("Owner ledger loaded."); loadOps(); loadApps(); loadReports(); }
   useEffect(() => { load(); }, []);
   async function createChild() {
     const code = child.trim().toUpperCase(); if (!code) return;
@@ -40,6 +41,7 @@ export function DeskAdmin() {
   }
   async function create(kind:string,row:any){const r=await fetch("/api/desk/ledger",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind,row})});setMsg(r.ok?kind+" record created.":"Create failed. Check owner sign-in / duplicate.");if(r.ok)load();}
   async function setStatus(kind:string,id:string,status:string){const r=await fetch("/api/desk/ledger",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind,id,status})});setMsg(r.ok?`${kind} ${status}.`:"Update failed. Check owner sign-in.");if(r.ok)load();}
+  if (gate !== "owner") return <div className="desk"><DeskOfflineNotice /><header className="desk-hero"><p className="eyebrow">GEM Cybersecurity-Monitoring Assist · Leonard only</p><h1>Desk Admin Ledger</h1><p className="lede" role="status" aria-live="polite">{gate === "checking" ? "Checking owner session…" : ADMIN_SIGN_IN_MESSAGE}</p>{gate === "sign-in" ? <p><a href="/sign-in">Sign in as owner</a> · <a href="/desk">Back to Desk</a></p> : null}</header><footer className="brand-footer"><p><strong>GEM Crypto Desk Admin.</strong> Owner only. Security/privacy: never enter seed phrase, private key, password or OTP here.</p></footer></div>;
   return <div className="desk"><DeskOfflineNotice /><AdminSessionWarning /><header className="desk-hero"><p className="eyebrow">GEM Cybersecurity-Monitoring Assist · Leonard only</p><h1>Desk Admin Ledger</h1><p className="lede" role="status" aria-live="polite">{msg}</p></header>
   <section className="panel"><h2>Admin Ops summary — owner only</h2>{ops ? <div><p>Pending promoter applications: <strong>{ops.applications.pending}</strong> / {ops.applications.total} (storage {ops.applications.storage}) · Child codes: <strong>{ops.codes.childCodes}</strong> / {ops.codes.total} codes · Receipts: {JSON.stringify(ops.receipts.byStatus)} · Notes: {JSON.stringify(ops.notes.byStatus)}</p><p>Receipt evidence: {(ops.receipts.records||[]).map((r:any)=>`${r.receipt_id} — ${r.status} — gross ${r.gross_commission_usdt ?? "—"} / user_rebate ${r.user_rebate_usdt ?? "—"} USDT — root ${r.root_code}`).join("; ")||"none"}</p><p>Health: ledger {ops.health.ledger} · custody {String(ops.health.custody)} · public auto-copy {String(ops.health.publicAutoCopy)} · public launch {String(ops.publicLaunch)} · payout {String(ops.payoutEnabled)} · audit {ops.audit.available?"available":"unavailable"} · checked {ops.checkedAt}</p><p>Recent audit: {(ops.audit.recent||[]).map((a:any)=>`${a.created_at} ${a.action}`).join("; ")||"none yet"}</p></div> : <p>Ops summary loads after owner sign-in.</p>}</section>
   <section className="panel"><h2>Create child code</h2><label>Parent code<input autoComplete="off" value={parent} onChange={e=>setParent(e.target.value.toUpperCase())}/></label><label>Child code<input autoComplete="off" value={child} onChange={e=>setChild(e.target.value.toUpperCase())} placeholder="PROMOTER1"/></label><button type="button" onClick={createChild}>Create child code</button><p>Root stays 7PSOT6. Child cannot detach.</p></section>
