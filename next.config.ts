@@ -62,6 +62,28 @@ const nextConfig: NextConfig = {
       // Desk public pages + sub-pages (countries, traders, proof, notes).
       { source: "/desk", headers: deskHeaders },
       { source: "/desk/:path*", headers: deskHeaders },
+      // Live Predict Mini App: Telegram webview + Coinbase websocket ticks.
+      // Only this page may be framed (Telegram), connect to Coinbase WS,
+      // and load Telegram's WebApp bridge script. Everything else locked.
+      {
+        source: "/desk/live",
+        headers: [
+          { key: "Content-Security-Policy", value: [
+            "default-src 'self'",
+            `script-src 'self' 'unsafe-inline' https://telegram.org${isProd ? "" : " 'unsafe-eval'"}`,
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data: blob:",
+            "font-src 'self' data:",
+            "connect-src 'self' wss://ws-feed.exchange.coinbase.com",
+            "frame-ancestors https://web.telegram.org https://*.telegram.org",
+            "object-src 'none'", "base-uri 'self'", "form-action 'self'",
+            ...(isProd ? ["upgrade-insecure-requests"] : []),
+          ].join("; ") },
+          { key: "X-Frame-Options", value: "ALLOWALL" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
       // Owner admin and every Desk API response: never cached anywhere.
       { source: "/desk/admin", headers: noStore },
       { source: "/api/desk/:path*", headers: [...deskHeaders, ...noStore] },
