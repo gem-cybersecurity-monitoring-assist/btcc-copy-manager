@@ -15,6 +15,7 @@ import { DESK_SHORTCUTS, isTypingTarget, matchShortcut } from "../../lib/desk-sh
 import { signalBotStatus } from "../../lib/desk-signal-status.ts";
 import { buildPrintShareCard } from "../../lib/desk-print.ts";
 import { OFFICIAL_LINKS, PAPER_TESTING_STATUS, TELEGRAM_PLACEHOLDER, datedLabel } from "../../lib/desk-freshness.ts";
+import { FINAL_ARCHITECTURE, FINAL_BOUNDARY } from "../../lib/desk-final-architecture.ts";
 import { COUNTRIES, COUNTRY_STORAGE_KEY, FUNDING_ROUTE, IDENTITY_ITEMS, WHO_WE_ARE, parseCountry, type DeskCountry } from "../../lib/desk-identity.ts";
 import { ONBOARDING_STEPS, ONBOARDING_STORAGE_KEY, SUPPORT_FAQ, TERMS_BANNER_TEXT, TERMS_DISMISS_STORAGE_KEY, TERMS_UPDATED_LABEL, TERMS_VERSION, clampWizardIndex, onboardingProgress, parseOnboardingState, searchSupportFaq, shouldShowTermsBanner } from "../../lib/desk-onboarding.ts";
 
@@ -179,6 +180,13 @@ export function GemCryptoDesk() {
         <h2>🔴 Live trading preview — real market flow</h2>
         <p>Exact standalone live version, same as /desk/live: BTC/SOL 15-minute markets tick by tick. Preview only — not advice, no placement, not gambling.</p>
         <LivePredict variant="full" />
+      </section>
+
+      <section className="panel" id="final-architecture" aria-label="Final app architecture">
+        <h2>Final app architecture — all services, one flow</h2>
+        <p>Reviewed service by service, defined 2026-12-27. Desk is the front room, Copy Center the control room, Crypto Signal Bot the engine room, Telegram the community mirror, venues plug into your own account.</p>
+        <div className="grid">{FINAL_ARCHITECTURE.map((r) => <article className="card" key={r.room}><span>ROOM</span><h3>{r.room}</h3><p>{r.job}</p><strong>Hands to {r.handsTo}</strong></article>)}</div>
+        <p><strong>{FINAL_BOUNDARY}</strong></p>
       </section>
 
       <section className="panel" id="official-links" aria-label="Official links">
