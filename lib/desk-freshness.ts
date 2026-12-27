@@ -4,18 +4,21 @@
 export const DESK_URL = "https://btcc-copy-manager.vercel.app/desk";
 export const BTCC_USER_LINK = "https://partner.btcc.com/us/c/7PSOT6";
 export const BTCC_AGENT_LINK = "https://partner.btcc.com/us/b/7PSOT6";
+export const TELEGRAM_ANNOUNCEMENTS_LINK = "https://t.me/gemcryptodeskannouncements";
+export const TELEGRAM_GROUP_LINK = "https://t.me/+0s4Z0wU0z6ZhYTlk";
 
 export const OFFICIAL_LINKS = [
   { id: "desk", label: "GEM Crypto Desk (official page)", href: DESK_URL, note: "Start here. Check every other link against this page." },
+  { id: "telegram-announcements", label: "GEM Crypto Desk Announcements (Telegram)", href: TELEGRAM_ANNOUNCEMENTS_LINK, note: "Official announcements channel. Admins never DM first; do not trust lookalike handles or DM links." },
+  { id: "telegram-group", label: "GEM Crypto Desk group (Telegram)", href: TELEGRAM_GROUP_LINK, note: "Official discussion group. Start in Start Here, follow the pinned route, and report impersonators." },
   { id: "btcc-user", label: "BTCC user link — code 7PSOT6", href: BTCC_USER_LINK, note: "For clients joining BTCC. Affiliate disclosure applies; rebate terms are not published until BTCC confirms them in writing." },
   { id: "btcc-agent", label: "BTCC agent link — code 7PSOT6", href: BTCC_AGENT_LINK, note: "For human promoter agents bringing clients. No income promise; exact commission/rebate rate pending written confirmation." },
 ] as const;
 
-// No invented t.me handle: Telegram is shown as a placeholder until Leonard
-// approves the exact public link.
-export const TELEGRAM_OFFICIAL_LINK: string | null = null;
+// Leonard approved publishing these exact Telegram links on Desk 2026-12-27.
+export const TELEGRAM_OFFICIAL_LINK: string = TELEGRAM_ANNOUNCEMENTS_LINK;
 export const TELEGRAM_PLACEHOLDER =
-  "GEM Crypto Desk Telegram — official link pending Leonard approval. Do not trust any Telegram link sent by DM; admins never DM first.";
+  "Do not trust any Telegram link sent by DM; admins never DM first.";
 
 // Paper/virtual testing status: dated, no headline figures. Exact paper
 // numbers stay in review (guardrail: paper is not earnings, no promotion).

@@ -7,6 +7,8 @@ import {
   DESK_URL,
   OFFICIAL_LINKS,
   PAPER_TESTING_STATUS,
+  TELEGRAM_ANNOUNCEMENTS_LINK,
+  TELEGRAM_GROUP_LINK,
   TELEGRAM_OFFICIAL_LINK,
   calendarAgeDays,
   datedLabel,
@@ -14,16 +16,27 @@ import {
 } from "../lib/desk-freshness.ts";
 import { journalGates, venueFreshness } from "../lib/desk-venues-journal.ts";
 
-test("official links are exact, Telegram is a placeholder with no invented handle", () => {
+test("official links are exact, including Leonard-approved Telegram links", () => {
   assert.equal(DESK_URL, "https://btcc-copy-manager.vercel.app/desk");
   assert.equal(BTCC_USER_LINK, "https://partner.btcc.com/us/c/7PSOT6");
   assert.equal(BTCC_AGENT_LINK, "https://partner.btcc.com/us/b/7PSOT6");
-  assert.deepEqual(OFFICIAL_LINKS.map((l) => l.href), [DESK_URL, BTCC_USER_LINK, BTCC_AGENT_LINK]);
-  assert.equal(TELEGRAM_OFFICIAL_LINK, null);
+  assert.equal(TELEGRAM_ANNOUNCEMENTS_LINK, "https://t.me/gemcryptodeskannouncements");
+  assert.equal(TELEGRAM_GROUP_LINK, "https://t.me/+0s4Z0wU0z6ZhYTlk");
+  assert.deepEqual(OFFICIAL_LINKS.map((l) => l.href), [
+    DESK_URL,
+    TELEGRAM_ANNOUNCEMENTS_LINK,
+    TELEGRAM_GROUP_LINK,
+    BTCC_USER_LINK,
+    BTCC_AGENT_LINK,
+  ]);
+  assert.equal(TELEGRAM_OFFICIAL_LINK, TELEGRAM_ANNOUNCEMENTS_LINK);
   const desk = readFileSync("src/components/gem-crypto-desk.tsx", "utf8");
   assert.match(desk, /id="official-links"/);
+  assert.match(desk, /OFFICIAL_LINKS\.map/);
   assert.match(desk, /TELEGRAM_PLACEHOLDER/);
-  assert.doesNotMatch(desk, /t\.me\//);
+  const discovery = readFileSync("lib/desk-discovery.ts", "utf8");
+  assert.match(discovery, /Telegram announcements and group/);
+  assert.doesNotMatch(discovery, /official link pending/);
 });
 
 test("paper status is dated, no-headline, not earnings", () => {
