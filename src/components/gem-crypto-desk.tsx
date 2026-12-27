@@ -15,6 +15,7 @@ import { DESK_SHORTCUTS, isTypingTarget, matchShortcut } from "../../lib/desk-sh
 import { signalBotStatus } from "../../lib/desk-signal-status.ts";
 import { buildPrintShareCard } from "../../lib/desk-print.ts";
 import { OFFICIAL_LINKS, PAPER_TESTING_STATUS, TELEGRAM_PLACEHOLDER, datedLabel } from "../../lib/desk-freshness.ts";
+import { COUNTRIES, COUNTRY_STORAGE_KEY, IDENTITY_ITEMS, WHO_WE_ARE, parseCountry, type DeskCountry } from "../../lib/desk-identity.ts";
 import { ONBOARDING_STEPS, ONBOARDING_STORAGE_KEY, SUPPORT_FAQ, TERMS_BANNER_TEXT, TERMS_DISMISS_STORAGE_KEY, TERMS_UPDATED_LABEL, TERMS_VERSION, clampWizardIndex, onboardingProgress, parseOnboardingState, searchSupportFaq, shouldShowTermsBanner } from "../../lib/desk-onboarding.ts";
 
 const pages = [
@@ -54,6 +55,11 @@ export function GemCryptoDesk() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+  const [country, setCountry] = useState<DeskCountry>("NG");
+  useEffect(() => { try { setCountry(parseCountry(window.localStorage.getItem(COUNTRY_STORAGE_KEY))); } catch { /* local only */ } }, []);
+  function chooseCountry(c: DeskCountry) { setCountry(c); try { window.localStorage.setItem(COUNTRY_STORAGE_KEY, c); } catch { /* local only */ } }
+  const [installEvt, setInstallEvt] = useState<any>(null);
+  useEffect(() => { const h = (e: any) => { e.preventDefault(); setInstallEvt(e); }; window.addEventListener("beforeinstallprompt", h); return () => window.removeEventListener("beforeinstallprompt", h); }, []);
   const [parent, setParent] = useState("7PSOT6");
   const [dailyNote, setDailyNote] = useState<any>(null);
   useEffect(() => { fetch("/api/desk/note").then(r=>r.json()).then(setDailyNote).catch(()=>setDailyNote({note:null,message:noPublishedNoteMessage})); }, []);
@@ -155,6 +161,18 @@ export function GemCryptoDesk() {
         <p className="disclosure">{t("hero.disclosure")}</p>
         <label>{t("language.label")}<select value={locale} onChange={(e) => setLocale(e.target.value as DeskLocale)} aria-label="Desk language">{DESK_LOCALES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select></label>
       </header>
+
+      <section className="panel" id="identity" aria-label="Digital identity — who we are">
+        <h2>Who we are — digital identity first</h2>
+        <p>{WHO_WE_ARE}</p>
+        <div className="grid">{IDENTITY_ITEMS.map((i) => <article className="card" key={i.id}><span>{i.platform.toUpperCase()}</span><h3><a href={i.href}>{i.handle}</a></h3><p>{i.detail}</p><p><small>{i.status}. Showcase only — no NFT value or income promise.</small></p></article>)}</div>
+        <div role="group" aria-label="Choose your country">
+          <button type="button" aria-pressed={country === "NG"} onClick={() => chooseCountry("NG")}>🇳🇬 Nigeria</button>
+          <button type="button" aria-pressed={country === "US"} onClick={() => chooseCountry("US")}>🇺🇸 USA</button>
+          {installEvt ? <button type="button" onClick={async () => { installEvt.prompt(); setInstallEvt(null); }}>📲 Install GEM Desk app</button> : <span> Install: browser menu → Add to Home Screen.</span>}
+        </div>
+        <p><strong>{COUNTRIES[country].label}:</strong> {COUNTRIES[country].language} {COUNTRIES[country].rules} {COUNTRIES[country].payment} <a href={COUNTRIES[country].detailHref}>{COUNTRIES[country].label} detail page →</a></p>
+      </section>
 
       <section className="panel" id="live-showcase" aria-label="Live trading preview showcase">
         <h2>🔴 Live trading preview — real market flow</h2>
