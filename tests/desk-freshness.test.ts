@@ -22,7 +22,7 @@ test("official links are exact, including Leonard-approved Telegram links", () =
   assert.equal(BTCC_USER_LINK, "https://partner.btcc.com/us/c/7PSOT6");
   assert.equal(BTCC_AGENT_LINK, "https://partner.btcc.com/us/b/7PSOT6");
   assert.equal(TELEGRAM_ANNOUNCEMENTS_LINK, "https://t.me/gemcryptodeskannouncements");
-  assert.equal(TELEGRAM_GROUP_LINK, "https://t.me/+0s4Z0wU0z6ZhYTlk");
+  assert.equal(TELEGRAM_GROUP_LINK, "https://t.me/+1exQ8QxP5hozNzgx");
   assert.equal(TELEGRAM_BOT_LINK, "https://t.me/gem_crypto_desk_bot");
   assert.deepEqual(OFFICIAL_LINKS.map((l) => l.href), [
     DESK_URL,
