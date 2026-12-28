@@ -91,6 +91,31 @@ export function latestPublishedNote(notes: MarketNote[]): MarketNote | null {
 export function hasDraftInReview(notes: MarketNote[]): boolean {
   return notes.some((n) => n.status === "draft" || n.status === "review" || n.status === "approved");
 }
+// Leonard approved publishing via code/PR/deploy 2026-12-28 (instead of
+// owner-only admin taps). Readings below are sourced, dated and labelled;
+// unknown layers stay unknown — never invented.
+export const codePublishedMarketNotes: MarketNote[] = [
+  {
+    note_date: "2026-12-28",
+    country: "Global",
+    economy:
+      "FOREX.com market analysis checked 2026-12-28: markets weighing 2027 central-bank policy expectations, AI-related disruption and tariff/geopolitical risk to growth and inflation; US Core PCE/final GDP and BOJ guidance flagged as key events that week (BOJ had raised its policy rate to 1.50% at its December meeting, per FOREX.com). Source: https://www.forex.com/ie/news-and-analysis/could-late-november-support-zones-set-the-stage-for-a-santa-rally/",
+    liquidity:
+      "Holiday-thinned liquidity could amplify moves as risk assets attempt to extend their rebound (FOREX.com, checked 2026-12-28). Real tape 2026-12-27 (Coinbase Exchange public feed, GEM signal display): SOL-USD 15:28 WAT $60.30 buy flow 61%; XRP-USD 15:29 WAT $0.80190 buy 55%; DOGE-USD 15:53 WAT $0.04862 buy 47% (thinner); ADA-USD 15:58 WAT $0.12646 buy 55%. Mixed flow, no one-way rush. Not our orders, not our PnL.",
+    liquidation_risk:
+      "Liquidation clusters unknown — not checked, not guessed. Unknown is treated as risk, not as safe. Guardian: $10 test cap only, unknown risk blocks eligible, no live activation.",
+    chart_insight:
+      "FOREX.com chart watch checked 2026-12-28: DXY testing major resistance 106.60–107.00 (four-year descending resistance + weekly overbought); US index November support zones pivotal (Dow 47,600, Nasdaq 24,800, S&P 500 6,880). BTC Donchian 2026-12-27: no breakout (close 49,612.5 vs prior-480h close-high 50,918.4, OKX public 09:55 WAT). Paper/virtual only — not earnings. 20-trade proof gate not met.",
+    decision: "watch",
+    status: "published",
+    evidence_url:
+      "https://www.forex.com/ie/news-and-analysis/could-late-november-support-zones-set-the-stage-for-a-santa-rally/",
+  },
+];
+export function withCodePublishedNotes(notes: MarketNote[]): MarketNote[] {
+  const keys = new Set(notes.filter((n) => n.status === "published").map((n) => `${n.note_date}|${n.country}`));
+  return [...notes, ...codePublishedMarketNotes.filter((n) => !keys.has(`${n.note_date}|${n.country}`))];
+}
 export const noPublishedNoteMessage =
   "No published Market Economy note yet — today's draft is in review. Nothing is posted until Leonard approves real readings.";
 

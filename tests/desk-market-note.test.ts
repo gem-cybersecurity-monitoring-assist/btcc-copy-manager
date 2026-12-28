@@ -90,3 +90,11 @@ test("dry-run pack only from approved complete note, manual posting", () => {
   assert.ok(pack?.checklistComplete); assert.ok(pack?.withinTelegramLimit);
   assert.match(pack?.telegramText??"",/Root 7PSOT6/);
 });
+test("code-published Market Economy note 2026-12-28 sourced watch", async () => {
+  const { codePublishedMarketNotes, withCodePublishedNotes } = await import("../lib/desk-market-note.ts");
+  assert.equal(codePublishedMarketNotes[0].status, "published");
+  assert.equal(codePublishedMarketNotes[0].decision, "watch");
+  assert.match(codePublishedMarketNotes[0].economy, /FOREX\.com.*2026-12-28/);
+  assert.match(codePublishedMarketNotes[0].liquidation_risk, /unknown/);
+  assert.equal(publishedNoteArchive(withCodePublishedNotes([]))[0].note_date, "2026-12-28");
+});
