@@ -25,7 +25,7 @@ const routeOk = (path) => routes.some((r) => {
 });
 
 // Anchors defined on the Desk page components
-const deskText = ["src/components/gem-crypto-desk.tsx", "src/components/desk-admin.tsx",
+const deskText = ["src/components/gem-crypto-desk.tsx", "src/components/public-market-desk.tsx", "src/components/desk-admin.tsx",
   ...walk("src/app/desk").filter((f) => f.endsWith(".tsx"))]
   .map((f) => text.get(f) ?? readFileSync(join(root, f), "utf8")).join("\n");
 const anchors = new Set([...deskText.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
