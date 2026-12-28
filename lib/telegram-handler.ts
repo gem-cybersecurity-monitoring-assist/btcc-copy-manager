@@ -15,7 +15,7 @@ export const DESK_URL = "https://btcc-copy-manager.vercel.app/desk";
 export const BTCC_USER_LINK = "https://partner.btcc.com/us/c/7PSOT6";
 export const BTCC_AGENT_LINK = "https://partner.btcc.com/us/b/7PSOT6";
 export const ANNOUNCEMENTS_URL = "https://t.me/gemcryptodeskannouncements";
-export const GROUP_INVITE_URL = "https://t.me/+1exQ8QxP5hozNzgx";
+export const GROUP_INVITE_URL = "https://t.me/+0s4Z0wU0z6ZhYTlk";
 export const HANDLER_BOT_URL = "https://t.me/gem_crypto_desk_bot";
 
 export const OFFICIAL_LINKS = [
@@ -383,7 +383,7 @@ export function isOfficialLink(raw: string): boolean {
     return path === `/us/c/${ROOT_CODE}` || path === `/us/b/${ROOT_CODE}`;
   }
   if (host === "t.me") {
-    return path === "/gemcryptodeskannouncements" || path === "/+1exQ8QxP5hozNzgx" || path === `/${HANDLER_BOT_USERNAME}`;
+    return path === "/gemcryptodeskannouncements" || path === "/+0s4Z0wU0z6ZhYTlk" || path === `/${HANDLER_BOT_USERNAME}`;
   }
   return false;
 }

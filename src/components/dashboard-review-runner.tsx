@@ -11,7 +11,7 @@ import { runLocalRiskReview } from "@/lib/browser-automation";
 export function DashboardReviewRunner() {
   const pathname = usePathname();
   useEffect(() => {
-    if (!pathname || ["/copy-trading", "/account", "/sign-in", "/forgot-password", "/reset-password", "/", "/desk/live"].includes(pathname)) return;
+    if (!pathname || !(pathname === "/copy-center" || pathname.startsWith("/copy-center/") || pathname === "/opportunities" || pathname === "/automation")) return;
     const run = () => { if (document.visibilityState === "visible") runLocalRiskReview(false); };
     run();
     const id = window.setInterval(run, 60_000);

@@ -12,7 +12,8 @@ test("final shell lands Desk, PWA mounted, architecture rendered after live",()=
  assert.ok(read("src/app/page.tsx").includes('redirect("/desk")'));
  assert.ok(read("src/app/layout.tsx").includes("<PwaRegister />"));
  const desk=read("src/components/gem-crypto-desk.tsx");
- assert.ok(desk.indexOf('id="identity"')<desk.indexOf('id="live-showcase"'));
+ assert.match(desk, /href="#identity"/);
+ assert.ok(desk.indexOf('id="live-showcase"')<desk.indexOf('id="identity"'));
  assert.ok(desk.indexOf('id="live-showcase"')<desk.indexOf('id="final-architecture"'));
  assert.ok(read("src/app/layout.tsx").includes("GEM Crypto Desk"));
 });

@@ -68,7 +68,7 @@ test("/links returns exact official links with code 7PSOT6", () => {
   assert.match(text, /https:\/\/partner\.btcc\.com\/us\/c\/7PSOT6/);
   assert.match(text, /https:\/\/partner\.btcc\.com\/us\/b\/7PSOT6/);
   assert.match(text, /https:\/\/t\.me\/gemcryptodeskannouncements/);
-  assert.match(text, /https:\/\/t\.me\/\+1exQ8QxP5hozNzgx/);
+  assert.match(text, /https:\/\/t\.me\/\+0s4Z0wU0z6ZhYTlk/);
   assert.match(text, /Admins never DM first/);
 });
 
@@ -77,8 +77,8 @@ test("link checker: official passes, lookalikes fail character-for-character", (
   assert.equal(isOfficialLink("https://partner.btcc.com/us/b/7PSOT6"), true);
   assert.equal(isOfficialLink("https://btcc-copy-manager.vercel.app/desk"), true);
   assert.equal(isOfficialLink("https://t.me/gemcryptodeskannouncements"), true);
-  assert.equal(isOfficialLink("https://t.me/+1exQ8QxP5hozNzgx"), true);
-  assert.equal(isOfficialLink("t.me/+1exQ8QxP5hozNzgx"), true);
+  assert.equal(isOfficialLink("https://t.me/+0s4Z0wU0z6ZhYTlk"), true);
+  assert.equal(isOfficialLink("t.me/+0s4Z0wU0z6ZhYTlk"), true);
   assert.equal(isOfficialLink("t.me/gemcryptodeskannouncements"), true);
   assert.equal(isOfficialLink("btcc-copy-manager.vercel.app/desk"), true);
   assert.equal(isOfficialLink("partner.btcc.com/us/c/7PSOT6"), true);
@@ -125,7 +125,7 @@ test("anti-spam: official group link and plain chat pass untouched", () => {
   assert.deepEqual(handleUpdate(msg("good morning everyone", group)), []);
   // Invite push pack links, bare and full forms, must never be deleted.
   const invite =
-    "Join https://t.me/+1exQ8QxP5hozNzgx announcements t.me/gemcryptodeskannouncements " +
+    "Join https://t.me/+0s4Z0wU0z6ZhYTlk announcements t.me/gemcryptodeskannouncements " +
     "desk btcc-copy-manager.vercel.app/desk clients partner.btcc.com/us/c/7PSOT6 " +
     "agents partner.btcc.com/us/b/7PSOT6";
   assert.deepEqual(handleUpdate(msg(invite, group)), []);

@@ -66,7 +66,7 @@ test("desk page wires detail links, guardian, freshness, report form", () => {
   const desk = readFileSync(new URL("../src/components/gem-crypto-desk.tsx", import.meta.url), "utf8");
   assert.match(desk, /\/desk\/traders\/\$\{traderSlug\(t\)\}/);
   assert.match(desk, /Guardian risk checklist/);
-  assert.match(desk, /venueFreshness\(v\.checkedAt\)/);
+  assert.match(desk, /venueFreshness\(v\.checkedAt, deskDate\)/);
   assert.match(desk, /\/api\/desk\/impersonator-report/);
   const admin = readFileSync(new URL("../src/components/desk-admin.tsx", import.meta.url), "utf8");
   assert.match(admin, /Impersonator reports — owner review queue/);

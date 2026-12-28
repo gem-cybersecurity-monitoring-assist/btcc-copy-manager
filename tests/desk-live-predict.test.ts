@@ -19,7 +19,7 @@ test("live page: websocket ticks, no GIF, preview-only", () => {
   const page = readFileSync("src/components/live-predict.tsx", "utf8");
   assert.match(page, /wss:\/\/ws-feed\.exchange\.coinbase\.com/);
   assert.match(page, /api\/desk\/live-predict/);
-  assert.match(page, /Preview only — not advice/);
+  assert.match(page, /Live market data — not advice/);
   assert.doesNotMatch(page, /\.gif|requestAnimationFrame/i);
   assert.equal(LIVE_PREDICT_URL, "https://btcc-copy-manager.vercel.app/desk/live");
   const cfg = readFileSync("next.config.ts", "utf8");
@@ -27,16 +27,17 @@ test("live page: websocket ticks, no GIF, preview-only", () => {
   assert.match(cfg, /connect-src 'self' wss:\/\/ws-feed\.exchange\.coinbase\.com/);
 });
 
-test("live page standalone: no chrome/fake pills, functional controls", () => {
+test("live page unified multi-pair with prediction panel", () => {
   const page = readFileSync("src/components/live-predict.tsx", "utf8");
   const standalone = readFileSync("src/app/desk/live/page.tsx", "utf8");
-  assert.match(standalone, /variant="full"/);
+  assert.match(standalone, /UnifiedLive/);
   assert.doesNotMatch(page, /"Home", "Trade", "Predict"|More tools|Copy Center|Accounts|Opportunities/);
   assert.match(page, /setAsset\(a\)/); // BTC/SOL selector + cards switch chart
   assert.match(page, /setSide\(/); // Up/Down selectable preview side
   assert.match(page, /No placement here/);
   assert.match(page, /Window closed — next 15-minute market/); // rollover state
-  assert.match(page, /Last real frame kept, nothing faked/); // error state
+  assert.match(page, /Market feed unavailable/); // error state
+  assert.match(page, /"DELAYED"/); // stale quote state
   const nav = readFileSync("src/components/workspace-navigation.tsx", "utf8");
   assert.match(nav, /path === "\/desk\/live"\) return null/); // no site chrome
   const api = readFileSync("src/app/api/desk/live-predict/route.ts", "utf8");
@@ -54,7 +55,8 @@ test("kalshi no-quote window: up/down null, never fake 0/100", () => {
 
 test("live preview embedded across Desk, shared store, compact variant", () => {
   const desk = readFileSync("src/components/gem-crypto-desk.tsx", "utf8");
-  assert.ok((desk.match(/LivePredict variant="compact"/g) || []).length >= 4);
+  assert.match(desk, /LivePredict variant="full" embedded/);
+  assert.ok((desk.match(/LivePredict variant="compact"/g) || []).length >= 3);
   assert.match(desk, /id="live-showcase"/);
   const comp = readFileSync("src/components/live-predict.tsx", "utf8");
   assert.match(comp, /data-live-predict=/);

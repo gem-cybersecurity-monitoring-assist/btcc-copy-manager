@@ -7,7 +7,7 @@ const admin = readFileSync("src/components/desk-admin.tsx", "utf8");
 const css = readFileSync("src/app/desk/desk.css", "utf8");
 
 test("desk landmarks, headings and table semantics", () => {
-  assert.match(desk, /<nav className="actions" aria-label="Desk sections and official links">/);
+  assert.match(desk, /<nav className="desk-market-nav" aria-label="Market workspace">/);
   assert.match(desk, /aria-labelledby="public-pages"/);
   assert.match(desk, /<caption>Known trader profiles/);
   assert.match(desk, /<th scope="col">Venue \/ Trader<\/th>/);

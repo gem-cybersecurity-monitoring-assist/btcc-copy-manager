@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { GemRenderBoundary } from "@/components/app-recovery";
 import { CopyCenterWorkspace } from "@/components/copy-center-workspace";
 import "./copy-center.css";
 
@@ -10,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function CopyCenterPage() {
-  return <CopyCenterWorkspace />;
+  return <GemRenderBoundary showRecovery><CopyCenterWorkspace /></GemRenderBoundary>;
 }
