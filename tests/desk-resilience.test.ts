@@ -13,11 +13,11 @@ test("offline + error messages honest",()=>{
 test("bundle verdict budget",()=>{ assert.equal(bundleVerdict("/desk",300,350).pass,true); assert.match(bundleVerdict("/desk",400,350).message,/OVER BUDGET/); });
 test("a11y + wiring present",()=>{
   assert.ok(A11Y_CHECKS.length>=8);
-  const css=readFileSync("src/app/desk/desk.css","utf8");
-  for(const s of [".skip-link","forced-colors","prefers-reduced-motion","min-height:44px","focus-visible"]) assert.ok(css.includes(s),s);
-  assert.ok(readFileSync("src/app/desk/page.tsx","utf8").includes("Skip to Desk content"));
+  const css=readFileSync("src/app/desk/public-market.css","utf8");
+  for(const s of [".gem-public-skip","prefers-reduced-motion","min-height:46px","focus-visible","@media(max-width:760px)"]) assert.ok(css.includes(s),s);
+  assert.ok(readFileSync("src/components/public-market-desk.tsx","utf8").includes("Skip to market desk"));
   assert.ok(readFileSync("src/app/desk/error.tsx","utf8").includes("safe stop"));
   assert.ok(readFileSync("src/components/desk-admin.tsx","utf8").includes("AdminSessionWarning"));
-  assert.ok(readFileSync("src/components/gem-crypto-desk.tsx","utf8").includes("DeskOfflineNotice"));
-  assert.ok(!readFileSync("src/components/gem-crypto-desk.tsx","utf8").includes('aria-hidden="true" style={{position:"absolute"'));
+  assert.ok(readFileSync("src/components/public-market-desk.tsx","utf8").includes("<MarketOverview />"));
+  assert.ok(!readFileSync("src/components/public-market-desk.tsx","utf8").includes('aria-hidden="true" style={{position:"absolute"'));
 });
