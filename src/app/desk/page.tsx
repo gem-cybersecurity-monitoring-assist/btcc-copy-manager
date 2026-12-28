@@ -3,6 +3,7 @@ import { GemRenderBoundary } from "@/components/app-recovery";
 import { GemMarketShell } from "@/components/gem-market-shell";
 import { MarketStrip } from "@/components/gem-market-live";
 import { LivePredict } from "@/components/live-predict";
+import { FrontLiveVersions } from "@/components/front-live-versions";
 import { APP_TOP_MENU, BOTTOM_SERVICES, START_INVESTING } from "../../../lib/gem-home-flow.ts";
 import { GemRealtimeDisclosureDashboard } from "@/components/gem-realtime-disclosure-dashboard";
 import { TraderCard, ProofStrip } from "@/components/gem-market-cards";
@@ -47,7 +48,7 @@ export default function DeskPage() {
             <p className="gm-section-lead">The same final live version as /desk/live, embedded on the homepage — real Kalshi market + Coinbase spot, labelled. Any real trade happens in your own venue account after eligibility.</p></div>
             <a href="/desk/live">Standalone live →</a>
           </div>
-          <LivePredict variant="compact" embedded />
+          <FrontLiveVersions><LivePredict variant="compact" embedded /></FrontLiveVersions>
         </section>
 
 <section className="gm-identity-badge" id="identity-badge" aria-label="GEM identity badge">
@@ -99,14 +100,14 @@ export default function DeskPage() {
             <li><strong>2. Build your profile</strong> — country, experience, instruments, goal, risk, your own venue — live market data beside you.</li>
             <li><strong>3. Enter the app</strong> — top menu describes everything first, bottom navigation carries the real services, profile below, portfolio after you understand.</li>
           </ol>
-          <p className="gm-terms">GEM holds no custody and collects no ID, date of birth or address. Paper-test with a $10 cap in simulated funds first. Execution and public auto-copy stay disabled until gates pass. <a href="/desk/disclosure">Disclosure library</a> stays public.</p>
+          <p className="gm-terms">GEM holds no custody and collects no ID, date of birth or address. Paper-test with a $10 cap in paper funds first. Execution and public auto-copy stay disabled until gates pass. <a href="/desk/disclosure">Disclosure library</a> stays public.</p>
         </section>
 
         {/* 3. After account: top menu fully describing app, bottom services explained, profile below, portfolio last. */}
         <section className="gm-section gm-signed-in-app" id="signed-in-app" aria-label="Inside the app after you sign in">
           <div className="gm-section-head">
             <div><p className="gm-eyebrow">After you sign in · The full app</p><h2>Top menu first — understand the app, then portfolio</h2>
-            <p className="gm-section-lead">Once your account is created, a top page menu describes every part of GEM before you navigate portfolios. Main Account is your authorised own-venue view; Demo Account is the Paper Journal, simulated funds labelled, never earnings.</p></div>
+            <p className="gm-section-lead">Once your account is created, a top page menu describes every part of GEM before you navigate portfolios. Main Account is your authorised own-venue view; Paper Account is the Paper Journal, paper funds labelled, never earnings.</p></div>
           </div>
           <nav className="gm-app-top-menu" aria-label="Signed-in app top menu">
             {APP_TOP_MENU.map((i) => (
@@ -121,7 +122,7 @@ export default function DeskPage() {
           </nav>
           <div className="gm-profile-below">
             <div><strong>Your profile — below the services</strong>
-            <p>Profile, identity badge, Main/Demo switch, watchlist and settings live under the bottom navigation, like Phantom. Portfolio opens after profile: your venues, copy positions, 20-trade journal and receipts — money stays in your own accounts.</p></div>
+            <p>Profile, identity badge, Main/Paper switch, watchlist and settings live under the bottom navigation, like Phantom. Portfolio opens after profile: your venues, copy positions, 20-trade journal and receipts — money stays in your own accounts.</p></div>
             <div className="gm-hero-actions">
               <a className="gm-btn gm-btn-ghost" href="/desk/profile">Profile</a>
               <a className="gm-btn gm-btn-primary" href="/desk/portfolio">Portfolio</a>
