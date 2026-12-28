@@ -54,10 +54,10 @@ export default function ProfileBuildPage() {
           <div className="gm-hero-actions">
             <a className="gm-btn gm-btn-primary" href="/desk/live">Enter live Desk</a>
             <a className="gm-btn gm-btn-ghost" href="/desk/copy-traders">See trader profiles</a>
-            <a className="gm-btn gm-btn-ghost" href="/desk/paper-journal">Demo Account · Paper Journal</a>
+            <a className="gm-btn gm-btn-ghost" href="/desk/paper-journal">Paper Account · Paper Journal</a>
           </div>
         )}
-        <p className="gm-terms">{EXECUTION_GATE.reason} Main Account = your authorized own-account view. Demo Account = Paper Journal, test money not earnings. Start only $10 with any trader; scale only after 20 closed trades net positive after fees, funding and profit-share plus review.</p>
+        <p className="gm-terms">{EXECUTION_GATE.reason} Main Account = your authorized own-account view. Paper Account = Paper Journal, test money not earnings. Start only $10 with any trader; scale only after 20 closed trades net positive after fees, funding and profit-share plus review.</p>
       </section>
       <section className="gm-section gm-list" aria-label="How the flow works">
         <article><h2>The flow, step by step</h2>

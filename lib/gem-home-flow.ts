@@ -55,7 +55,7 @@ export const BOTTOM_SERVICES = [
   { href: "/desk/markets", label: "Markets", icon: "◈", body: "Real prices, source and time on every pair." },
   { href: "/desk/copy-traders", label: "Copy", icon: "◎", body: "Risk-checked trader profiles; copy only in your own venue account." },
   { href: "/desk/live", label: "Live", icon: "●", body: "Real-time 15-minute market stream, final live version." },
-  { href: "/desk/profile", label: "Profile", icon: "◉", body: "Your profile, identity badge, Main/Demo switch — below the services." },
+  { href: "/desk/profile", label: "Profile", icon: "◉", body: "Your profile, identity badge, Main/Paper switch — below the services." },
 ] as const;
 
 export const START_INVESTING = {

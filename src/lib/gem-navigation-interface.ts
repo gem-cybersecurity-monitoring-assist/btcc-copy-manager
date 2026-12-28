@@ -58,9 +58,9 @@ export const GEM_ACCOUNT_MODES: readonly GemAccountModeInfo[] = [
   },
   {
     mode: "demo",
-    label: "Demo",
+    label: "Paper",
     disclosure:
-      "Demo: paper/testnet only, $10 simulated cap per trader. Test money is not earnings, places no real orders and proves nothing about future results.",
+      "Paper: paper/testnet only, $10 paper cap per trader. Test money is not earnings, places no real orders and proves nothing about future results.",
   },
 ] as const;
 

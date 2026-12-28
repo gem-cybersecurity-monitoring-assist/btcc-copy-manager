@@ -350,3 +350,26 @@
 .gm-account-card p{color:var(--gm-muted);line-height:1.65;max-width:640px;margin:0}
 .gm-account-actions{display:flex;flex-wrap:wrap;gap:12px}
 @media(max-width:720px){.gm-status-band,.gm-account-card{padding:22px;border-radius:26px}.gm-status-actions .gm-btn,.gm-account-actions .gm-btn{flex:1}}
+
+/* Front first video: longer versions/styles, same section (Leonard 2026-12-28) */
+.gm-front-video-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.gm-front-video-tab{min-height:48px;padding:12px 20px;border-radius:999px;border:1px solid var(--gm-line);background:var(--gm-card2);color:var(--gm-muted);font:inherit;font-weight:800;cursor:pointer}
+.gm-front-video-tab-active{background:var(--gm-accent);color:var(--gm-accent-ink);border-color:transparent}
+.gm-front-video-lead{color:var(--gm-muted);line-height:1.65;max-width:820px;margin:0 0 18px}
+.gm-front-video-stage{display:grid;gap:18px}
+.gm-front-video-stage>div{max-width:880px!important;width:100%}
+.gm-front-video-long canvas{height:340px!important}
+.gm-front-video-window canvas{height:min(52vw,460px)!important}
+.gm-front-video-split .gm-front-video-stage{grid-template-columns:1fr 1fr;align-items:start}
+.gm-front-video-split canvas{height:280px!important}
+.gm-front-video-chapters{display:grid;gap:12px;margin:0 0 18px}
+.gm-front-video-caption{display:grid;gap:4px;background:rgba(8,8,10,.5);border:1px solid var(--gm-line);border-radius:20px;padding:18px 20px}
+.gm-front-video-caption strong{font-size:19px}
+.gm-front-video-caption span{color:var(--gm-muted);line-height:1.6}
+.gm-front-video-progress{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.gm-front-video-seg{height:6px;border-radius:999px;background:#26262f}
+.gm-front-video-seg-on{background:var(--gm-accent)}
+.gm-front-video-controls{display:flex;flex-wrap:wrap;gap:8px}
+.gm-front-video-controls button{min-height:44px;min-width:44px;padding:10px 16px;border-radius:999px;border:1px solid var(--gm-line);background:var(--gm-card2);color:var(--gm-text);font:inherit;font-weight:750;cursor:pointer}
+.gm-front-video-controls button[aria-pressed="true"]{background:var(--gm-accent);color:var(--gm-accent-ink);border-color:transparent}
+@media(max-width:820px){.gm-front-video-split .gm-front-video-stage{grid-template-columns:1fr}.gm-front-video-long canvas{height:260px!important}.gm-front-video-window canvas{height:340px!important}}

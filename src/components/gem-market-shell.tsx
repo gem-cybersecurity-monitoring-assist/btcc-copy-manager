@@ -91,7 +91,7 @@ export function GemMarketShell({ active, children }: { active: string; children:
           <ul className="gm-status-list">
             <li><strong>No custody</strong><span>Your money stays in your own venue/wallet account.</span></li>
             <li><strong>No execution</strong><span>GEM places no trades and offers no public auto-copy.</span></li>
-            <li><strong>Paper test $10 + 20-trade gate</strong><span>Paper-test with a $10 cap in simulated funds; test small, scale only after 20 closed trades net positive, plus review.</span></li>
+            <li><strong>Paper test $10 + 20-trade gate</strong><span>Paper-test with a $10 cap in paper funds; test small, scale only after 20 closed trades net positive, plus review.</span></li>
             <li><strong>Verify first</strong><span>Official links and root code 7PSOT6 on Support. Admins never DM first.</span></li>
           </ul>
           <p className="gm-status-actions"><a className="gm-btn gm-btn-ghost" href="/desk/disclosure">Read full disclosure</a><a className="gm-btn gm-btn-ghost" href="/desk/security">Security rules</a><a className="gm-btn gm-btn-primary" href="/sign-up">Create account</a></p>

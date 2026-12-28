@@ -209,12 +209,12 @@ export function CopyCenterWorkspace({
       .then(async (response) => {
         if (!active) return;
         if (response.ok) window.location.replace("/copy-center");
+        else if (response.status === 403)
+          // Public account (Leonard flow): create/sign in -> build profile in
+          // live market data -> enter the app. Owner keeps Copy Center above.
+          window.location.replace("/desk/profile/build");
         else
-          setCloudMessage(
-            response.status === 403
-              ? "This signed-in account does not have owner workspace access. Sign out to use your owner account."
-              : "Owner access could not be verified. Try again shortly.",
-          );
+          setCloudMessage("Account access could not be verified. Try again shortly.");
       })
       .catch(() => {
         if (active)
