@@ -5,8 +5,12 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
+// Keep repository-relative paths POSIX-style on Windows and Linux alike.
 const walk = (dir) => readdirSync(join(root, dir), { withFileTypes: true })
-  .flatMap((e) => e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]);
+  .flatMap((e) => {
+    const relative = `${dir}/${e.name}`.replaceAll("\\", "/");
+    return e.isDirectory() ? walk(relative) : [relative];
+  });
 const codeFiles = ["src", "lib", "tests", "scripts"].flatMap(walk)
   .filter((f) => /\.(ts|tsx|mjs)$/.test(f));
 const text = new Map(codeFiles.map((f) => [f, readFileSync(join(root, f), "utf8")]));
