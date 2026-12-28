@@ -8,8 +8,12 @@ test("market homepage meets uploaded file style, admin workspace separate",()=>{
  const desk=read("src/components/gem-crypto-desk.tsx");
  assert.ok(desk.includes('className="desk market-home"'));
  assert.ok(!desk.includes('href="/desk/admin"'),"admin not exposed on market homepage");
- assert.ok(desk.indexOf('id="identity"')<desk.indexOf('id="live-showcase"'));
+ assert.ok(desk.indexOf('id="live-showcase"')<desk.indexOf('<DeskTraderLeaderboard />'));
+ assert.ok(desk.indexOf('<DeskTraderLeaderboard />')<desk.indexOf('<DeskClientPortfolio />'));
  assert.ok(desk.indexOf('id="live-showcase"')<desk.indexOf('id="final-architecture"'));
+ assert.match(desk, /id="final-architecture"[\s\S]*?<\/section>\s*<section className="panel" id="start-journey"/);
+ assert.ok(desk.includes('<LivePredict variant="full" embedded />'));
+ assert.ok(desk.includes('href="/desk/live"'));
  assert.ok(desk.includes("Nigeria")&&desk.includes("USA")&&desk.includes("FUNDING_ROUTE"));
  const admin=read("src/components/desk-admin.tsx");
  assert.ok(admin.includes("Admin Workspace"));

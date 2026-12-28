@@ -1,3 +1,4 @@
+﻿
 export type PublicMarketAsset = {
   id: string;
   symbol: string;
@@ -7,9 +8,10 @@ export type PublicMarketAsset = {
   volume24hUsd: number | null;
   marketCapUsd: number | null;
   updatedAt: string;
+  sparkline7d: number[];
 };
 
-const symbols = new Set(["bitcoin", "ethereum", "solana"]);
+const symbols = new Set(["bitcoin","ethereum","solana","ripple","dogecoin","cardano","chainlink","avalanche-2","litecoin","polkadot"]);
 export function parsePublicMarket(input: unknown): PublicMarketAsset[] {
   if (!Array.isArray(input)) return [];
   const seen = new Set<string>();
@@ -30,6 +32,7 @@ export function parsePublicMarket(input: unknown): PublicMarketAsset[] {
       volume24hUsd: optional(r.total_volume),
       marketCapUsd: optional(r.market_cap),
       updatedAt: r.last_updated,
+      sparkline7d: (() => { const s = r.sparkline_in_7d as { price?: unknown } | undefined; return Array.isArray(s?.price) ? s.price.filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v > 0).slice(-168) : []; })(),
     });
   }
   return result;

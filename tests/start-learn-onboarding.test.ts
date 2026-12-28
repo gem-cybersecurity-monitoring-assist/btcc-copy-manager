@@ -5,7 +5,7 @@ import test from "node:test";
 const desk = readFileSync("src/components/gem-crypto-desk.tsx", "utf8");
 
 test("start journey is page-by-page in one automated flow", () => {
-  assert.match(desk, /Start — your journey, page by page, one automated flow/);
+  assert.match(desk, /<h2 id="start">Start<\/h2>/);
   assert.match(desk, /Step 1 — Read the Market Economy note/);
   assert.match(desk, /Step 2 — Check the scorecard and Guardian/);
   assert.match(desk, /Step 3 — The \$10 test rule/);

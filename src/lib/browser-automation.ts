@@ -1,12 +1,11 @@
 import { isMonitorDue, runMonitoring } from "../../lib/engine/monitoring.ts";
-import { compactToBudget, parseEngineState } from "../../lib/engine/state.ts";
-import type { EngineState } from "../../lib/engine/types.ts";
+import { compactToBudget } from "../../lib/engine/state.ts";
 import { STORAGE_KEYS } from "../../lib/workspace.ts";
+import { ENGINE_BUDGET, readLocalEngine } from "./local-engine.ts";
 
 export const AUTOMATION_EVENT = "gem-copy-center-automation-update";
 const LOCK = "gem-copy-center-monitor-lock-v1";
 const LOCK_WINDOW_MS = 15_000;
-const ENGINE_BUDGET = 550_000;
 
 export type ReviewResult =
   | { status: "completed"; ranAt: string; alertCount: number; summary: string }
@@ -18,11 +17,11 @@ export function inspectLocalAutomation(): {
 } {
   const fallback = { available: false, configured: false, strategyCount: 0, trackedProviders: 0, openAlerts: 0, intervalHours: 24, lastRunAt: null, summary: null, error: null };
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.engine);
-    if (!raw) return { ...fallback, available: true };
-    const parsed = parseEngineState(JSON.parse(raw));
-    if (!parsed.ok) return { ...fallback, error: "Stored engine information needs recovery." };
-    const s = parsed.value;
+    const loaded = readLocalEngine(localStorage);
+    if (loaded.status === "empty") return { ...fallback, available: true };
+    if (loaded.status !== "ready") return { ...fallback, available: loaded.status !== "unavailable",
+      error: loaded.status === "unavailable" ? "Browser storage is unavailable." : "Stored engine information needs recovery." };
+    const s = loaded.value;
     return { available: true, configured: true, strategyCount: s.strategies.length,
       trackedProviders: s.providers.length, openAlerts: s.alerts.filter(a => !a.resolvedAt).length,
       intervalHours: s.monitor.intervalHours, lastRunAt: s.monitor.lastRunAt,
@@ -33,35 +32,35 @@ export function inspectLocalAutomation(): {
 /** Browser-local scheduled risk evaluation: never creates exchange orders or API writes. */
 export function runLocalRiskReview(force: boolean, now = new Date()): ReviewResult {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.engine);
-    if (!raw) return { status: "empty", message: "No saved trader strategies or provider records yet." };
-    const parsed = parseEngineState(JSON.parse(raw));
-    if (!parsed.ok) return { status: "invalid", message: "Engine data failed validation. Nothing was changed." };
-    const state: EngineState = parsed.value;
+    const loaded = readLocalEngine(localStorage);
+    if (loaded.status === "empty") return { status: "empty", message: "No saved trader strategies or provider records yet." };
+    if (loaded.status === "unavailable") return { status: "unavailable", message: "Browser engine storage is unavailable." };
+    if (loaded.status !== "ready") return { status: loaded.status, message: "Saved engine data needs recovery. Export it in Copy Center." };
+    const { raw, value: state } = loaded;
     if (!state.strategies.length && !state.providers.length) return { status: "empty", message: "No strategy or provider observations to review." };
     if (!force && !isMonitorDue(state, now)) return { status: "not_due", message: "Next scheduled review is not due." };
 
     const lockRaw = localStorage.getItem(LOCK);
     if (lockRaw) {
-      const lock = Number(lockRaw);
-      if (Number.isFinite(lock) && now.getTime() - lock < LOCK_WINDOW_MS && now.getTime() >= lock) {
+      // Accept legacy numeric leases for tabs still running the previous bundle.
+      const lockedAt = Number(lockRaw.split(":")[0]);
+      const age = now.getTime() - lockedAt;
+      if (Number.isFinite(lockedAt) && age >= 0 && age < LOCK_WINDOW_MS)
         return { status: "locked", message: "Another dashboard tab is reviewing these records." };
-      }
     }
-    localStorage.setItem(LOCK, String(now.getTime()));
+    const lease = now.getTime() + ":" + Math.random().toString(36).slice(2);
+    localStorage.setItem(LOCK, lease);
     try {
-      // Re-read after lock to prevent stale writes when another tab updated the engine.
-      const current = localStorage.getItem(STORAGE_KEYS.engine);
-      if (current !== raw) return { status: "locked", message: "Engine records changed during review; try again." };
-      const validated = parseEngineState(JSON.parse(current));
-      if (!validated.ok) return { status: "invalid", message: "Stored engine data changed or is unreadable." };
-      if (!force && !isMonitorDue(validated.value, now)) return { status: "not_due", message: "Review already completed." };
-      const result = runMonitoring(validated.value, now, force ? "manual" : "scheduled");
+      const result = runMonitoring(state, now, force ? "manual" : "scheduled");
       const packed = compactToBudget(result.state, ENGINE_BUDGET);
       if (!packed.ok) return { status: "too_large", message: "Saved data exceeds safe size; export a backup before changing it." };
+      if (localStorage.getItem(LOCK) !== lease || localStorage.getItem(STORAGE_KEYS.engine) !== raw)
+        return { status: "locked", message: "Engine records changed during review; try again." };
       localStorage.setItem(STORAGE_KEYS.engine, JSON.stringify(packed.state));
-      window.dispatchEvent(new CustomEvent(AUTOMATION_EVENT));
+      try { window.dispatchEvent(new CustomEvent(AUTOMATION_EVENT)); } catch { /* Storage already succeeded. */ }
       return { status: "completed", ranAt: now.toISOString(), alertCount: result.state.alerts.filter(a => !a.resolvedAt).length, summary: result.summary };
-    } finally { localStorage.removeItem(LOCK); }
+    } finally {
+      try { if (localStorage.getItem(LOCK) === lease) localStorage.removeItem(LOCK); } catch { /* The lease expires. */ }
+    }
   } catch { return { status: "unavailable", message: "Unable to persist a browser review; no records were changed." }; }
 }

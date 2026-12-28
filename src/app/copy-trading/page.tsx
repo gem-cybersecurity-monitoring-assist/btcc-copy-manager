@@ -2,6 +2,8 @@
 
 import "./styles.css";
 import CloudAccountPanel from "./CloudAccountPanel";
+import { ENGINE_BUDGET, readLocalEngine } from "../../lib/local-engine.ts";
+import { STORAGE_KEYS } from "../../../lib/workspace.ts";
 import { downloadBackup, downloadFile, readLocalWorkspace, writeLocalWorkspace } from "./storage.ts";
 import IntelligenceEngine from "./engine/IntelligenceEngine.tsx";
 import { appendAudit, compactToBudget, defaultEngineState } from "../../../lib/engine/state.ts";
@@ -34,7 +36,7 @@ function localDateTimeValue(date = new Date()) {
 }
 
 const emptyTraderForm = { name: "", venue: "BTCC", period: "90 days", roi: "", drawdown: "", winRate: "", trades: "", leverage: "Unknown" };
-const emptySnapshotForm = () => ({ venue: "BTCC", capturedAt: localDateTimeValue(), equity: "", available: "", unrealizedPnl: "0", note: "" });
+const emptySnapshotForm = (capturedAt = localDateTimeValue()) => ({ venue: "BTCC", capturedAt, equity: "", available: "", unrealizedPnl: "0", note: "" });
 
 export default function CopyTradingPage() {
   const [query, setQuery] = useState("");
@@ -48,8 +50,9 @@ export default function CopyTradingPage() {
   const [formMessage, setFormMessage] = useState("");
   const [backupMessage, setBackupMessage] = useState("");
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
-  const [snapshotForm, setSnapshotForm] = useState(emptySnapshotForm);
+  const [snapshotForm, setSnapshotForm] = useState(() => emptySnapshotForm(""));
   const [snapshotMessage, setSnapshotMessage] = useState("");
+  const [engineRecovery, setEngineRecovery] = useState<"invalid" | "too_large" | null>(null);
   const [storageNotice, setStorageNotice] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [engine, setEngine] = useState<EngineState>(defaultEngineState);
@@ -57,13 +60,15 @@ export default function CopyTradingPage() {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    const { workspace, dropped, error } = readLocalWorkspace();
+    const { workspace, dropped, error, engineRecovery } = readLocalWorkspace();
+    setEngineRecovery(engineRecovery ?? null);
     setManualTraders(workspace.traders);
     setSaved(workspace.savedReviews);
     setSnapshots(workspace.portfolioSnapshots);
     setEngine(workspace.engine ?? defaultEngineState());
     if (error) setStorageNotice(error);
     else if (dropped > 0) setStorageNotice(`${dropped} unreadable browser record(s) were skipped. Valid records were loaded; export a backup to keep a clean copy.`);
+    setSnapshotForm((form) => form.capturedAt ? form : { ...form, capturedAt: localDateTimeValue() });
     setLoaded(true);
   }, []);
 
@@ -79,6 +84,32 @@ export default function CopyTradingPage() {
     setStorageNotice(error ?? "");
     return error;
   }, []);
+
+  function recoverEngine(reset: boolean) {
+    try {
+      const savedEngine = readLocalEngine(localStorage);
+      if (savedEngine.status !== "invalid" && savedEngine.status !== "too_large") {
+        setStorageNotice("The saved engine changed. Reload to review its current state.");
+        return;
+      }
+      if (!reset) {
+        downloadFile("gem-copy-center-engine-recovery.txt", savedEngine.raw, "text/plain;charset=utf-8");
+        setStorageNotice("Original engine data exported. Keep this file private.");
+        return;
+      }
+      if (!window.confirm("Remove the rejected engine data from this browser? Export the original first to keep a copy.")) return;
+      if (localStorage.getItem(STORAGE_KEYS.engine) !== savedEngine.raw) {
+        setStorageNotice("The saved engine changed. Reload and review it before resetting.");
+        return;
+      }
+      localStorage.removeItem(STORAGE_KEYS.engine);
+      setEngine(defaultEngineState());
+      setEngineRecovery(null);
+      setStorageNotice("The engine is ready for a fresh start or a validated backup import.");
+    } catch {
+      setStorageNotice("Browser storage is unavailable. Reload to try recovery again.");
+    }
+  }
 
   function toggleSaved(name: string) {
     const next = saved.includes(name) ? saved.filter((n) => n !== name) : [...saved, name];
@@ -197,10 +228,10 @@ export default function CopyTradingPage() {
     const withAudit = audit ? appendAudit(next, { at: new Date().toISOString(), actor: "user", ...audit }) : next;
     // Keep the whole workspace within the cloud upload limit (with headroom for the request wrapper).
     const rest = new TextEncoder().encode(JSON.stringify({ ...currentWorkspace(), engine: null })).byteLength;
-    const budget = LIMITS.maxBytes - rest - 2_000;
+    const budget = Math.min(ENGINE_BUDGET, LIMITS.maxBytes - rest - 2_000);
     const compacted = compactToBudget(withAudit, budget);
     if (!compacted.ok) {
-      setStorageNotice(`That change was not saved: the workspace would exceed the ${Math.round(LIMITS.maxBytes / 1000)} KB backup/cloud limit. Remove unused strategies, return history, or portfolio snapshots first.`);
+      setStorageNotice("The engine or workspace is over its storage limit. Export a backup, then remove unused records.");
       return;
     }
     const error = persist({ ...currentWorkspace(), engine: compacted.state });
@@ -235,6 +266,11 @@ export default function CopyTradingPage() {
 
       <CloudAccountPanel getLocalWorkspace={currentWorkspace} onRestore={restoreFromCloud} />
       {storageNotice && <p className="storage-notice" role="alert">{storageNotice}</p>}
+      {engineRecovery && <div aria-label="Saved engine recovery">
+        <p>{engineRecovery === "too_large" ? "Saved engine data exceeds 550 KB." : "Saved engine data could not be read."}</p>
+        <button type="button" onClick={() => recoverEngine(false)}>Export original engine data</button>{" "}
+        <button type="button" onClick={() => recoverEngine(true)}>Reset saved engine</button>
+      </div>}
 
       <section className="hero">
         <div className="hero-copy">
@@ -346,7 +382,7 @@ export default function CopyTradingPage() {
           <input id="capital" inputMode="decimal" type="number" min="0" value={capital} onChange={(e) => setCapital(e.target.value)} />
           <label htmlFor="risk-cap">Maximum allocation to one trader (%)</label>
           <input id="risk-cap" inputMode="decimal" type="number" min="0" max="100" value={riskCap} onChange={(e) => setRiskCap(e.target.value)} />
-          <div className="planner-result"><span>Illustrative per-trader cap</span><strong>{allocationAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })} USDT</strong></div>
+          <div className="planner-result"><span>Illustrative per-trader cap</span><strong>{allocationAmount.toLocaleString("en-US", { maximumFractionDigits: 2 })} USDT</strong></div>
           <p className="footnote">Planning estimate only. It is not a loss limit and does not guarantee the amount you can lose will stay within this cap.</p>
         </div>
       </section>

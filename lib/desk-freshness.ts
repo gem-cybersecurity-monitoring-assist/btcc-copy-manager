@@ -5,7 +5,7 @@ export const DESK_URL = "https://btcc-copy-manager.vercel.app/desk";
 export const BTCC_USER_LINK = "https://partner.btcc.com/us/c/7PSOT6";
 export const BTCC_AGENT_LINK = "https://partner.btcc.com/us/b/7PSOT6";
 export const TELEGRAM_ANNOUNCEMENTS_LINK = "https://t.me/gemcryptodeskannouncements";
-export const TELEGRAM_GROUP_LINK = "https://t.me/+1exQ8QxP5hozNzgx";
+export const TELEGRAM_GROUP_LINK = "https://t.me/+0s4Z0wU0z6ZhYTlk";
 export const TELEGRAM_BOT_LINK = "https://t.me/gem_crypto_desk_bot";
 
 export const OFFICIAL_LINKS = [
