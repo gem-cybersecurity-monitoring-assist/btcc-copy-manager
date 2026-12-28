@@ -1,0 +1,11 @@
+.econ-guardian{background:var(--gm-card);border:1px solid var(--gm-line);border-radius:16px;padding:20px}
+.econ-guardian h2{margin:0 0 8px}.econ-guardian p{color:var(--gm-muted);line-height:1.65}
+.econ-table-wrap{overflow-x:auto;border:1px solid var(--gm-line);border-radius:16px;background:var(--gm-card)}
+.econ-table{border-collapse:collapse;width:100%;min-width:980px;font-size:14px}
+.econ-table th,.econ-table td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--gm-line);vertical-align:top}
+.econ-table th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--gm-muted)}
+.econ-actual{font-weight:800}.econ-read{color:var(--gm-muted);min-width:220px}
+.econ-impact{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.econ-high{background:#461218;color:#ff8a92}.econ-medium{background:#3d2f0a;color:#ffd166}
+.econ-low{background:#0e3c22;color:#22e66e}.econ-holiday{background:#202026;color:#a5a5af}
+.econ-note{color:var(--gm-muted);font-size:13px}
