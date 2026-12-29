@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextRequest } from "next/server";
-import { cloudService, confirmationRedirect, guardMutation, notConfigured, readJson, toResponse } from "../../../../../lib/cloud-auth.ts";
+import { cloudService, guardMutation, recoveryRedirect, notConfigured, readJson, toResponse } from "../../../../../lib/cloud-auth.ts";
 import { RECOVERY_COOKIE, RECOVERY_MAX_AGE, RECOVERY_VERIFIER_COOKIE } from "../../../../../lib/cloud-core.ts";
 export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
   if (!service) return notConfigured();
   const verifier = randomBytes(32).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
-  const redirect = new URL("/reset-password", confirmationRedirect(request)).toString();
+  const redirect = recoveryRedirect(request);
   const result = await service.requestRecovery(await readJson(request), challenge, redirect);
   if (result.status === 200) result.cookies = [
     { name: RECOVERY_VERIFIER_COOKIE, value: verifier, maxAge: RECOVERY_MAX_AGE },

@@ -12,6 +12,7 @@ import {
   type Result,
   type SessionCookies,
 } from "./cloud-core.ts";
+import { canonicalAccountOrigin, confirmationLandingUrl, recoveryLandingUrl } from "./gem-account-origin.ts";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -83,8 +84,13 @@ export async function readJson(request: NextRequest): Promise<unknown> {
   }
 }
 
-/** Where Supabase confirmation links should send the user. Must be in the Supabase redirect allow-list. */
+/** Canonical account origin tied to the Google build (HOLD correction).
+ * Confirmation/recovery land on the account origin resume page, never an
+ * unrelated Vercel /copy-center redirect, then return to the Google build.
+ * The landing URL must be in the Supabase Auth redirect allow-list. */
 export function confirmationRedirect(request: NextRequest) {
-  const configured = process.env.COPY_CENTER_SITE_URL?.trim().replace(/\/+$/, "");
-  return (configured || request.nextUrl.origin) + "/copy-center";
+  return confirmationLandingUrl(canonicalAccountOrigin(process.env, request.nextUrl.origin));
+}
+export function recoveryRedirect(request: NextRequest) {
+  return recoveryLandingUrl(canonicalAccountOrigin(process.env, request.nextUrl.origin));
 }

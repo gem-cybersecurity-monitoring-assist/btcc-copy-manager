@@ -12,6 +12,10 @@ export type GemProfile = Partial<Record<ProfileField, string>> & { handle?: stri
 export function validateProfile(body: unknown): { ok: true; profile: GemProfile; progress: number; state: string } | { ok: false; error: string } {
   if (!body || typeof body !== "object" || Array.isArray(body)) return { ok: false, error: "Profile must be an object." };
   const rec = body as Record<string, unknown>; const profile: GemProfile = {};
+  // Authoritative fields are server-computed only (HOLD correction).
+  for (const f of ["user_id", "progress", "account_state", "created_at", "updated_at"]) {
+    if (f in rec) return { ok: false, error: `${f} is set by the server and cannot be submitted.` };
+  }
   for (const field of Object.keys(PROFILE_GROUPS) as ProfileField[]) {
     const v = rec[field]; if (v === undefined || v === null || v === "") continue;
     if (typeof v !== "string" || !(PROFILE_GROUPS[field] as readonly string[]).includes(v)) return { ok: false, error: `Invalid ${field} choice.` };
