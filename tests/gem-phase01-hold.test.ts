@@ -55,6 +55,7 @@ test("realtime provenance fresh/stale/disconnected", () => {
   const stale = provenance("CoinGecko", "2026-12-29T00:00:00Z", now);
   assert.equal(stale.freshness, "stale"); assert.equal(stale.ageSeconds, 600);
   assert.equal(disconnectedProvenance("CoinGecko", now).freshness, "disconnected");
+  assert.equal(provenance("CoinGecko", "2026-12-29T01:00:00Z", now).freshness, "unknown");
   assert.match(read("src/app/api/v1/market/overview/route.ts"), /provenance/);
 });
 
@@ -78,4 +79,6 @@ test("leaderboard rights hold: dated snapshot, no live/refresh/copy", () => {
   assert.equal(LEADERBOARD_SNAPSHOT.refreshAllowed, false);
   assert.equal(LEADERBOARD_SNAPSHOT.copyAllowed, false);
   assert.match(LEADERBOARD_SNAPSHOT.notice, /28 Dec 2026/);
+  assert.match(read("src/components/gem-market-cards.tsx"), /LEADERBOARD_RIGHTS_HOLD/);
+  assert.match(read("src/components/gem-market-live.tsx"), /Recorded trader checks/);
 });

@@ -14,8 +14,11 @@ export async function GET() {
     const assets = parsePublicMarket(await response.json());
     if (assets.length === 0) throw new Error("No validated market observations");
     const receivedAt = new Date();
-    const newest = assets.map((a) => a.updatedAt).sort().at(-1) ?? null;
-    return NextResponse.json({ status: assets.length < 10 ? "partial" : "available", source: "CoinGecko public market reference", assets, asOf: receivedAt.toISOString(), provenance: provenance("CoinGecko public market reference", newest, receivedAt), note: "Spot reference data only. 24h volume is not order-book depth or executable liquidity." });
+    const withProvenance = assets.map((a) => ({ ...a, provenance: provenance("CoinGecko public market reference", a.updatedAt, receivedAt) }));
+    const oldest = assets.map((a) => a.updatedAt).sort().at(0) ?? null;
+    const feed = provenance("CoinGecko public market reference", oldest, receivedAt);
+    const status = assets.length < 10 ? "partial" : feed.freshness !== "fresh" ? "stale" : "available";
+    return NextResponse.json({ status, source: "CoinGecko public market reference", assets: withProvenance, asOf: receivedAt.toISOString(), provenance: feed, note: "Spot reference data only. 24h volume is not order-book depth or executable liquidity." });
   } catch {
     return NextResponse.json({ status: "unavailable", source: "CoinGecko public market reference", assets: [], asOf: null, provenance: disconnectedProvenance("CoinGecko public market reference"), note: "Market data unavailable; no live prices or liquidity signals are inferred." }, { status: 503 });
   }

@@ -325,7 +325,7 @@ export function UnifiedLive() {
           </>
         )}
       <div className="gm-section-head gm-live-traders-head">
-        <div><p className="gm-eyebrow">Investors Square</p><h2>Leaderboard</h2><p className="gm-note">{LEADERBOARD_SNAPSHOT.notice}</p></div>
+        <div><p className="gm-eyebrow">Investors Square</p><h2>Leaderboard</h2><p className="gm-note">Recorded trader checks (dates on each card) — not live, copy locked. {LEADERBOARD_SNAPSHOT.notice}</p></div>
         <a href="/desk/copy-traders">All copy traders â†’</a>
       </div>
       <div className="gm-trader-grid">

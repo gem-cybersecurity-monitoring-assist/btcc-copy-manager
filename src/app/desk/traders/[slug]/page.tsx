@@ -6,6 +6,7 @@ import { traderBySlug, traderDetail, traderDetailSlugs } from "../../../../../li
 import "../../desk.css";
 import "../../market.css";
 import { deskMetadata } from "../../../../../lib/desk-seo.ts";
+import { LEADERBOARD_RIGHTS_HOLD } from "../../../../../lib/gem-leaderboard-hold.ts";
 
 export function generateStaticParams(){return traderDetailSlugs().map((slug)=>({slug}));}
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{
@@ -32,7 +33,7 @@ export default async function TraderDetailPage({params}:{params:Promise<{slug:st
       </dl>
       <p className="gm-checked">Source check: {trader.checkedAt}. Figures are recorded evidence at that check; re-check before any decision. Unknown fields stay blank and block PASS.</p>
       <div className="gm-card-actions"><a className="gm-btn gm-btn-ghost" href="/desk/copy-traders">Back to copy traders</a>
-      <button className="gm-btn gm-btn-primary" type="button" disabled={d.verdict!=="PASS"}>{d.verdict==="PASS"?"Prepare $10 copy":"Copy locked — Guardian"}</button></div>
+      <button className="gm-btn gm-btn-primary" type="button" disabled={d.verdict!=="PASS" || LEADERBOARD_RIGHTS_HOLD}>{LEADERBOARD_RIGHTS_HOLD?"Copy locked — rights hold":d.verdict==="PASS"?"Prepare $10 copy":"Copy locked — Guardian"}</button></div>
     </article></section>
     <section className="gm-section gm-list">
       <article><h2>Strategy, sourced only</h2><p>{trader.note}</p><p>Pairs recorded: {trader.pairs}. No strategy claim is added beyond the recorded note.</p></article>
