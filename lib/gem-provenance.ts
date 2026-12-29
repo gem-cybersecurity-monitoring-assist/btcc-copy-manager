@@ -15,7 +15,10 @@ export function provenance(source: string, observedAt: string | null, receivedAt
   if (!observedAt || !Number.isFinite(Date.parse(observedAt))) {
     return { source, observedAt: null, receivedAt: receivedIso, ageSeconds: null, freshness: "unknown" };
   }
-  const ageSeconds = Math.max(0, Math.round((receivedAt.getTime() - Date.parse(observedAt)) / 1000));
+  const rawAge = Math.round((receivedAt.getTime() - Date.parse(observedAt)) / 1000);
+  // Future observations beyond clock skew are never "fresh".
+  if (rawAge < -60) return { source, observedAt, receivedAt: receivedIso, ageSeconds: null, freshness: "unknown" };
+  const ageSeconds = Math.max(0, rawAge);
   return {
     source,
     observedAt,

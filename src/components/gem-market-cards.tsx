@@ -1,5 +1,6 @@
 import { scoreTrader, type TraderProfile } from "../../lib/desk-scorecard.ts";
 import { traderSlug } from "../../lib/desk-trader-detail.ts";
+import { LEADERBOARD_RIGHTS_HOLD } from "../../lib/gem-leaderboard-hold.ts";
 
 const fmt = (v: number | null, suffix = "") => (v == null ? "â€”" : `${v.toLocaleString("en-US")}${suffix}`);
 
@@ -32,9 +33,9 @@ export function TraderCard({ trader }: { trader: TraderProfile }) {
       <p className="gm-checked">{trader.checkedAt}. Unknown fields stay blank â€” unknown risk is never scored as safe.</p>
       <div className="gm-card-actions">
         <a className="gm-btn gm-btn-ghost" href={`/desk/traders/${traderSlug(trader)}`}>View profile</a>
-        <button className="gm-btn gm-btn-primary" type="button" disabled={verdict !== "PASS"}
+        <button className="gm-btn gm-btn-primary" type="button" disabled={verdict !== "PASS" || LEADERBOARD_RIGHTS_HOLD}
           title={verdict === "PASS" ? "Prepare a $10 test" : reasons.join("; ")}>
-          {verdict === "PASS" ? "Prepare $10 copy" : "Copy locked â€” Guardian"}
+          {LEADERBOARD_RIGHTS_HOLD ? "Copy locked — rights hold" : verdict === "PASS" ? "Prepare $10 copy" : "Copy locked — Guardian"}
         </button>
       </div>
       {verdict !== "PASS" ? <p className="gm-lock-reason">{reasons.join(" Â· ")}</p> : null}
