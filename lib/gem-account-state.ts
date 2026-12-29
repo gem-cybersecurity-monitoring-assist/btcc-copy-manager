@@ -8,6 +8,11 @@ export type AccountState =
   | "suspended"
   | "owner";
 
+/** Live DB alias: profile-complete means fields done, NOT email-verified/active. */
+export function normalizeAccountState(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  return v === "profile-complete" ? "active" : v;
+}
 export const PROFILE_FIELDS = ["country", "experience", "instruments", "goal", "risk", "venue"] as const;
 
 export function computeProgress(profile: Record<string, unknown> | null | undefined): number {
@@ -28,7 +33,7 @@ export function deriveAccountState(input: {
   if (!input.emailVerified) return { state: "unverified-email", progress, nextRoute: "/sign-in?verify=1" };
   if (input.isOwner) return { state: "owner", progress, nextRoute: "/desk/admin" };
   if (progress < 100) return { state: "profile-incomplete", progress, nextRoute: "/desk/profile/build" };
-  return { state: "active", progress, nextRoute: "/desk" };
+  return { state: "active", progress, nextRoute: "/account/dashboard" };
 }
 
 export const AUTHORITATIVE_PROFILE_FIELDS = ["user_id", "progress", "account_state", "created_at", "updated_at"] as const;

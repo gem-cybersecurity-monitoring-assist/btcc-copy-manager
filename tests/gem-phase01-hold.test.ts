@@ -38,6 +38,10 @@ test("account state resume machine + errors", () => {
   const full = { country: "Global", experience: "x", instruments: "x", goal: "x", risk: "x", venue: "x" };
   assert.equal(computeProgress(full), 100);
   assert.equal(deriveAccountState({ authenticated: true, emailVerified: true, profile: full }).state, "active");
+  assert.equal(deriveAccountState({ authenticated: true, emailVerified: true, profile: full }).nextRoute, "/account/dashboard");
+  assert.match(read("src/components/gem-client-dashboard.tsx"), /Guardian — inside your account only/);
+  assert.match(read("src/components/gem-client-dashboard.tsx"), /Market showcase is gone/);
+  assert.doesNotMatch(read("src/components/gem-auth-page.tsx"), /state !== "active" \? sj\.nextRoute : returnTo/);
   assert.equal(deriveAccountState({ authenticated: true, emailVerified: true, profile: { ...full, account_state: "suspended" } }).state, "suspended");
   assert.equal(deriveAccountState({ authenticated: true, emailVerified: true, profile: full, isOwner: true }).nextRoute, "/desk/admin");
 });
@@ -81,4 +85,21 @@ test("leaderboard rights hold: dated snapshot, no live/refresh/copy", () => {
   assert.match(LEADERBOARD_SNAPSHOT.notice, /28 Dec 2026/);
   assert.match(read("src/components/gem-market-cards.tsx"), /LEADERBOARD_RIGHTS_HOLD/);
   assert.match(read("src/components/gem-market-live.tsx"), /Recorded trader checks/);
+});
+
+test("live schema reconcile: profile-complete alias, Global explicit, actor_id fallback", async () => {
+  const { normalizeAccountState } = await import("../lib/gem-account-state.ts");
+  assert.equal(normalizeAccountState("profile-complete"), "active");
+  const full = { country: "Global", experience: "x", instruments: "x", goal: "x", risk: "x", venue: "x", account_state: "profile-complete" };
+  // Alias never bypasses email verification:
+  assert.equal(deriveAccountState({ authenticated: true, emailVerified: false, profile: full }).state, "unverified-email");
+  assert.equal(deriveAccountState({ authenticated: true, emailVerified: true, profile: full }).state, "active");
+  const sql = read("supabase/migrations/20261229_gem_phase1_live_reconcile.sql");
+  assert.match(sql, /alter column country drop default/);
+  assert.match(sql, /actor_id::text::uuid/);
+  assert.match(sql, /gem_watchlist_items/);
+  assert.match(sql, /gem_profiles_user_id_key/);
+  assert.doesNotMatch(sql, /grant (insert|update) \([^)]*(progress|account_state)/);
+  assert.match(read("lib/cloud-core.ts"), /actor_id: auth\.session\.user\.id/);
+  assert.doesNotMatch(read("lib/cloud-core.ts"), /country: parsed\.profile\.country \?\? "Global"/);
 });
