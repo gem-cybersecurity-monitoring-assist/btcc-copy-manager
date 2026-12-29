@@ -10,7 +10,7 @@
 
 import { LIMITS, parseWorkspace, type Workspace } from "./workspace.ts";
 import { validateProfile } from "./gem-profile.ts";
-import { deriveAccountState } from "./gem-account-state.ts";
+import { deriveAccountState, normalizeAccountState } from "./gem-account-state.ts";
 
 export const RECOVERY_VERIFIER_COOKIE = "gem_cc_recovery_verifier";
 export const RECOVERY_COOKIE = "gem_cc_recovery";
@@ -361,13 +361,13 @@ export class CloudService {
     if (!parsed.ok) return { status: 400, body: { error: parsed.error, code: "invalid_profile" } };
     const auth = await this.requireSession(cookies, "save");
     if ("status" in auth) return auth;
-    const row = { user_id: auth.session.user.id, handle: parsed.profile.handle ?? null, country: parsed.profile.country ?? "Global", experience: parsed.profile.experience ?? null, instruments: parsed.profile.instruments ?? null, goal: parsed.profile.goal ?? null, risk: parsed.profile.risk ?? null, venue: parsed.profile.venue ?? null };
+    const row = { user_id: auth.session.user.id, handle: parsed.profile.handle ?? null, country: parsed.profile.country ?? null, experience: parsed.profile.experience ?? null, instruments: parsed.profile.instruments ?? null, goal: parsed.profile.goal ?? null, risk: parsed.profile.risk ?? null, venue: parsed.profile.venue ?? null };
     const result = await this.call("/rest/v1/gem_profiles?on_conflict=user_id", { method: "POST", headers: { Authorization: "Bearer " + auth.session.accessToken, Prefer: "resolution=merge-duplicates,return=representation" }, body: JSON.stringify(row) });
     if (!result.ok) return { status: result.status === 409 ? 409 : result.status === 0 ? 503 : 502, body: { error: result.status === 409 ? "That handle is already taken." : "Profile could not be saved; nothing was changed.", code: "profile_save_failed" }, cookies: auth.cookies };
     const saved = Array.isArray(result.data) ? result.data[0] : null;
     // progress/account_state come back from the server trigger; fall back to
     // the same server-side computation only for display if DB not migrated yet.
-    return { status: 200, body: { ok: true, profile: saved ?? row, progress: saved?.progress ?? parsed.progress, accountState: saved?.account_state ?? parsed.state }, cookies: auth.cookies };
+    return { status: 200, body: { ok: true, profile: saved ?? row, progress: saved?.progress ?? parsed.progress, accountState: saved?.account_state === "profile-complete" && !auth.session.user.emailVerified ? "unverified-email" : normalizeAccountState(saved?.account_state) ?? parsed.state }, cookies: auth.cookies };
   }
 
   /** Protected account status: authoritative state + resume route. 401 when anonymous. */
@@ -403,12 +403,19 @@ export class CloudService {
   async auditOwnerAccess(cookies: SessionCookies, event: string): Promise<boolean> {
     const auth = await this.requireSession(cookies, "access");
     if ("status" in auth) return false;
+    const headers = { Authorization: "Bearer " + auth.session.accessToken, Prefer: "return=minimal" };
     const result = await this.call("/rest/v1/gem_owner_audit", {
-      method: "POST",
-      headers: { Authorization: "Bearer " + auth.session.accessToken, Prefer: "return=minimal" },
+      method: "POST", headers,
       body: JSON.stringify({ user_id: auth.session.user.id, event, aal: auth.session.user.aal ?? null }),
     });
-    return result.ok;
+    if (result.ok) return true;
+    // Live schema reconciliation: pre-correction DB used actor_id. Retry once
+    // with that column name only; correction migration canonicalizes user_id.
+    const legacy = await this.call("/rest/v1/gem_owner_audit", {
+      method: "POST", headers,
+      body: JSON.stringify({ actor_id: auth.session.user.id, event, aal: auth.session.user.aal ?? null }),
+    });
+    return legacy.ok;
   }
 
   async getWorkspace(cookies: SessionCookies): Promise<Result> {

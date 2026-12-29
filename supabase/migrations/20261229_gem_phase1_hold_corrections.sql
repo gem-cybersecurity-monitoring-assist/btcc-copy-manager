@@ -66,3 +66,20 @@ create policy "own audit insert" on public.gem_owner_audit
   for insert to authenticated with check ((select auth.uid()) = user_id);
 revoke all on public.gem_owner_audit from anon, authenticated, public;
 grant insert (user_id, event, aal) on public.gem_owner_audit to authenticated;
+
+-- 4. Hardening (architecture blocker fixes, 29 Dec 2026): enum checks,
+-- anonymous exclusion, owner-audit MFA (aal2) enforced in RLS itself so
+-- direct REST cannot bypass the app gate.
+do $$ begin
+  alter table public.gem_profiles add constraint gem_profiles_account_state_check
+    check (account_state in ('unverified-email','profile-incomplete','active','suspended'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table public.gem_profiles add constraint gem_profiles_progress_check
+    check (progress between 0 and 100);
+exception when duplicate_object then null; end $$;
+revoke all on public.gem_profiles from anon, public;
+drop policy if exists "own audit insert" on public.gem_owner_audit;
+create policy "own audit insert" on public.gem_owner_audit
+  for insert to authenticated
+  with check ((select auth.uid()) = user_id and coalesce(auth.jwt()->>'aal','') = 'aal2');
