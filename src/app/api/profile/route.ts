@@ -10,3 +10,9 @@ export async function PUT(request: NextRequest) {
   const service = cloudService(); if (!service) return notConfigured();
   return toResponse(await service.putProfile(sessionCookiesFrom(request), await readJson(request)));
 }
+
+// PATCH is the canonical partial update; PUT is kept as an identical alias
+// so contract, client and server agree (HOLD correction).
+export async function PATCH(request: NextRequest) {
+  return PUT(request);
+}

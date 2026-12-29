@@ -4,10 +4,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { seedTraders } from "../../lib/desk-scorecard.ts";
 import { TraderCard } from "./gem-market-cards";
+import { LEADERBOARD_SNAPSHOT } from "../../lib/gem-leaderboard-hold.ts";
 
 type Asset = { id: string; name: string; symbol: string; priceUsd: number; change24hPct: number | null;
   volume24hUsd: number | null; marketCapUsd: number | null; updatedAt: string; sparkline7d?: number[] };
-type Overview = { status: string; source: string; assets: Asset[]; asOf: string | null; note: string };
+type Overview = { status: string; source: string; assets: Asset[]; asOf: string | null; note: string; provenance?: { source: string; observedAt: string | null; receivedAt: string; ageSeconds: number | null; freshness: string } };
 
 const money = (v: number) => v.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: v < 10 ? 4 : 2 });
 const compact = (v: number | null) => (v == null ? "â€”" : "$" + Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(v));
@@ -69,7 +70,7 @@ export function MarketStrip() {
             ))}
           </div>
         )}
-      <p className="gm-source">Source: {data?.source ?? "CoinGecko"} public market data{data?.asOf ? ` Â· as of ${new Date(data.asOf).toLocaleString()}` : ""}. Reference prices, not venue fill prices.</p>
+      <p className="gm-source">Source: {data?.source ?? "CoinGecko"} public market data{data?.provenance ? ` · observed ${data.provenance.observedAt ? new Date(data.provenance.observedAt).toLocaleString() : "unknown"} · received ${new Date(data.provenance.receivedAt).toLocaleString()} · ${data.provenance.freshness}${data.provenance.ageSeconds != null ? ` (${data.provenance.ageSeconds}s old)` : ""}` : ""}. Reference prices, not venue fill prices.</p>
     </section>
   );
 }
@@ -324,7 +325,7 @@ export function UnifiedLive() {
           </>
         )}
       <div className="gm-section-head gm-live-traders-head">
-        <div><p className="gm-eyebrow">Investors Square</p><h2>Trader leaderboard showcase</h2></div>
+        <div><p className="gm-eyebrow">Investors Square</p><h2>Leaderboard</h2><p className="gm-note">{LEADERBOARD_SNAPSHOT.notice}</p></div>
         <a href="/desk/copy-traders">All copy traders â†’</a>
       </div>
       <div className="gm-trader-grid">

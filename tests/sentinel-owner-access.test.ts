@@ -6,14 +6,14 @@ import type { CloudService } from "../lib/cloud-core.ts";
 const OWNER = "11223344-5566-4777-8899-aabbccddeeff";
 const OTHER = "00000000-0000-4000-8000-000000000001";
 const cookies = { access: "test-session" };
-const makeService = (value: unknown) => ({ getSession: async () => value }) as Pick<CloudService, "getSession">;
+const makeService = (value: unknown, audit = true) => ({ getSession: async () => value, auditOwnerAccess: async () => audit }) as Pick<CloudService, "getSession" | "auditOwnerAccess">;
 const signedIn = (id: string) => ({
-  state: "authenticated", session: { user: { id }, accessToken: "test-session" }, cookies: [],
+  state: "authenticated", session: { user: { id, emailVerified: true, aal: "aal2" }, accessToken: "test-session" }, cookies: [],
 });
 
 test("anonymous and missing account service fail closed before lookup", async () => {
   let calls = 0;
-  const service = { getSession: async () => { calls++; return signedIn(OWNER); } } as Pick<CloudService, "getSession">;
+  const service = { getSession: async () => { calls++; return signedIn(OWNER); }, auditOwnerAccess: async () => true } as Pick<CloudService, "getSession" | "auditOwnerAccess">;
   assert.equal((await authorizeSentinelOwner(service, {}, OWNER)).result.status, 401);
   assert.equal(calls, 0);
   assert.equal((await authorizeSentinelOwner(null, cookies, OWNER)).result.status, 503);
@@ -34,4 +34,13 @@ test("verified owner access requires an exact configured UUID", async () => {
 test("identity outage and revoked session fail closed", async () => {
   assert.equal((await authorizeSentinelOwner(makeService({ state: "unavailable", cookies: [] }), cookies, OWNER)).result.status, 503);
   assert.equal((await authorizeSentinelOwner(makeService({ state: "anonymous", cookies: [] }), cookies, OWNER)).result.status, 401);
+});
+
+test("owner without MFA or audit fails closed (HOLD correction)", async () => {
+  const noMfa = { state: "authenticated", session: { user: { id: OWNER, emailVerified: true, aal: "aal1" }, accessToken: "t" }, cookies: [] };
+  const denied = await authorizeSentinelOwner(makeService(noMfa), cookies, OWNER);
+  assert.equal(denied.allowed, false); assert.equal(denied.result.body.code, "owner_mfa_required");
+  const noAudit = await authorizeSentinelOwner(makeService(signedIn(OWNER), false), cookies, OWNER);
+  assert.equal(noAudit.allowed, false); assert.equal(noAudit.result.status, 503);
+  assert.equal(noAudit.result.body.code, "owner_audit_unavailable");
 });

@@ -1,6 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MarketStrip } from "@/components/gem-market-live";
+import { GOOGLE_BUILD_URL, safeReturnTo } from "../../lib/gem-account-origin.ts";
+import { clearOtherAccountKeys } from "../../lib/gem-local-scope.ts";
 
 export function GemAuthPage({ initialMode }: { initialMode: "signup" | "signin" }) {
   const [mode, setMode] = useState(initialMode);
@@ -8,6 +10,22 @@ export function GemAuthPage({ initialMode }: { initialMode: "signup" | "signin" 
   const [confirm, setConfirm] = useState(""); const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
   const [verifySent, setVerifySent] = useState(false);
+  const [resume, setResume] = useState("");
+  // Resume: a signed-in visitor never sees a blank form; route by server state.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("verified") === "1") setMsg("Email verified. Sign in again to continue to your profile.");
+    if (params.get("verify") === "1") { setVerifySent(true); setMsg("Verify your email first, then sign in again."); }
+    fetch("/api/account/status", { cache: "no-store" }).then(async (r) => {
+      if (!r.ok) return;
+      const j = await r.json().catch(() => ({}));
+      if (j.accountId) { try { clearOtherAccountKeys(window.localStorage, j.accountId); } catch {} }
+      if (j.nextRoute && j.state !== "anonymous") {
+        setResume(`Signed in — account state: ${j.state}. Continuing…`);
+        window.location.assign(j.nextRoute);
+      }
+    }).catch(() => setResume("Account status could not be checked. You can still sign in below."));
+  }, []);
   async function post(path: string, body: unknown) {
     const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     return { r, j: await r.json().catch(() => ({})) };
@@ -19,10 +37,17 @@ export function GemAuthPage({ initialMode }: { initialMode: "signup" | "signin" 
     setBusy(true);
     try {
       const { r, j } = await post(mode === "signup" ? "/api/auth/signup" : "/api/auth/login", { email, password });
-      if (!r.ok) { setMsg(j.error || "Could not continue. Check details and try again."); return; }
+      if (!r.ok) {
+        if (j.code === "email_not_confirmed") { setVerifySent(true); setMsg(j.error); return; }
+        setMsg(j.error || "Could not continue. Check details and try again."); return;
+      }
       if (mode === "signup" && (j.needsEmailConfirmation || !j.user)) { setVerifySent(true); setMsg(j.message || "Check your email to verify, then sign in again."); return; }
-      const owner = await fetch("/api/auth/owner", { cache: "no-store" }).catch(() => null);
-      window.location.assign(owner?.ok ? "/desk/admin" : "/desk/profile/build");
+      const status = await fetch("/api/account/status", { cache: "no-store" }).catch(() => null);
+      const sj = status?.ok ? await status.json().catch(() => ({})) : {};
+      if (sj.accountId) { try { clearOtherAccountKeys(window.localStorage, sj.accountId); } catch {} }
+      const returnTo = safeReturnTo(new URLSearchParams(window.location.search).get("return_to"));
+      // Owner/profile-incomplete resume in-app; active accounts return to the Google build.
+      window.location.assign(sj.nextRoute && sj.state !== "active" ? sj.nextRoute : returnTo);
     } catch { setMsg("Network problem. Nothing was submitted twice; try again."); }
     finally { setBusy(false); }
   }
@@ -33,7 +58,7 @@ export function GemAuthPage({ initialMode }: { initialMode: "signup" | "signin" 
   return (
     <main className="gm-auth">
       <section className="gm-auth-card" aria-label={mode === "signup" ? "Create account" : "Sign in again"}>
-        <a href="/desk" className="gm-auth-back">← Explore live Desk</a>
+        <a href={GOOGLE_BUILD_URL} className="gm-auth-back">← Back to GEM Crypto Desk</a>
         <p className="gm-eyebrow">Verified source first · Global</p>
         <h1>{mode === "signup" ? "Create your GEM account" : "Sign in again"}</h1>
         <p>Your money stays in your own venue account. GEM never holds it, and never asks for seed phrase, private key or OTP.</p>
@@ -41,6 +66,7 @@ export function GemAuthPage({ initialMode }: { initialMode: "signup" | "signin" 
           <button type="button" role="tab" aria-selected={mode === "signup"} onClick={() => setMode("signup")}>Create account</button>
           <button type="button" role="tab" aria-selected={mode === "signin"} onClick={() => setMode("signin")}>Sign in again</button>
         </div>
+        {resume && <p role="status">{resume}</p>}
         {verifySent ? (
           <div><h2>Verify your email</h2><p role="status">{msg}</p>
             <button className="gm-btn gm-btn-ghost" type="button" disabled={busy || !email} onClick={resend}>Resend confirmation</button>{" "}

@@ -5,6 +5,7 @@ import { MarketStrip } from "@/components/gem-market-live";
 import { ACCOUNT_FLOW_STEPS, EXECUTION_GATE, profileProgress } from "../../../../../lib/gem-account-flow.ts";
 import "../../desk.css";
 import "../../market.css";
+import { clearOtherAccountKeys, scopedKey } from "../../../../../lib/gem-local-scope.ts";
 
 const GROUPS = [
   { id: "country", title: "Where are you building from?", options: ["Global", "Nigeria", "USA", "Other country"] },
@@ -12,21 +13,36 @@ const GROUPS = [
   { id: "instruments", title: "What do you want to follow?", options: ["Crypto", "Stocks & ETFs", "Crypto + stocks", "Event markets (preview)"] },
   { id: "goal", title: "Your goal", options: ["Learn and grow slowly", "Copy with $10 test first", "Promote and earn referral"] },
   { id: "risk", title: "Risk comfort", options: ["Low — capital first", "Medium — measured", "High — I understand loss"] },
-  { id: "venue", title: "Your own account / wallet", options: ["BTCC", "Bitget", "Coinbase Wallet", "Phantom", "Not connected yet"] },
+  { id: "venue", title: "Your own account / wallet", options: ["BTCC", "Bitget", "Coinbase Wallet", "Phantom", "Invo", "Not connected yet"] },
 ] as const;
 
 export default function ProfileBuildPage() {
   const [picked, setPicked] = useState<Record<string, string>>({});
-  useEffect(() => { try { setPicked(JSON.parse(localStorage.getItem("gem-profile-build") || "{}")); } catch {}
-    fetch("/api/profile",{cache:"no-store"}).then(async r=>{ if(!r.ok) return; const j=await r.json(); if(j.profile){ const p={country:j.profile.country,experience:j.profile.experience,instruments:j.profile.instruments,goal:j.profile.goal,risk:j.profile.risk,venue:j.profile.venue}; setPicked(Object.fromEntries(Object.entries(p).filter(([,v])=>v))); setSaved("Profile loaded from your verified account."); } }).catch(()=>{}); }, []);
+  const [accountId, setAccountId] = useState<string | null>(null);
+  useEffect(() => {
+    // Account-scoped device storage: clear other accounts, load only own key.
+    fetch("/api/account/status",{cache:"no-store"}).then(async r=>{
+      const j = r.ok ? await r.json().catch(()=>({})) : {};
+      const id = typeof j.accountId === "string" ? j.accountId : null;
+      setAccountId(id);
+      try {
+        clearOtherAccountKeys(localStorage, id);
+        if (id) setPicked(JSON.parse(localStorage.getItem(scopedKey("gem-profile-build", id)) || "{}"));
+      } catch {}
+      if (!r.ok) { setSaved("Sign in with a verified account to build your profile. Nothing is saved to GEM yet."); return; }
+      const pr = await fetch("/api/profile",{cache:"no-store"});
+      if (pr.ok) { const pj = await pr.json(); if (pj.profile) { const p={country:pj.profile.country,experience:pj.profile.experience,instruments:pj.profile.instruments,goal:pj.profile.goal,risk:pj.profile.risk,venue:pj.profile.venue}; setPicked(Object.fromEntries(Object.entries(p).filter(([,v])=>v))); setSaved(`Profile loaded — server state ${pj.profile.account_state ?? j.state}, progress ${pj.profile.progress ?? j.progress}%.`); } }
+      else setSaved("Profile could not be read from GEM. Your choices stay on this device only until it loads.");
+    }).catch(()=>setSaved("Account status unreachable. Choices stay on this device only; nothing was submitted."));
+  }, []);
   const [saved,setSaved]=useState("");
   const done = Object.fromEntries(GROUPS.map((g) => [g.id, Boolean(picked[g.id])]));
   const progress = profileProgress(done);
   function pick(id: string, value: string) {
     const next = { ...picked, [id]: value };
     setPicked(next);
-    try { localStorage.setItem("gem-profile-build", JSON.stringify(next)); } catch {}
-    fetch("/api/profile",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(next)}).then(async r=>{ setSaved(r.ok?"Profile saved to your verified account.":"Saved on this device only — sign in with a verified account to save it to GEM."); }).catch(()=>setSaved("Saved on this device only — connection unavailable."));
+    try { if (accountId) localStorage.setItem(scopedKey("gem-profile-build", accountId), JSON.stringify(next)); } catch {}
+    fetch("/api/profile",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(next)}).then(async r=>{ setSaved(r.ok?"Profile saved to your verified account.":"Saved on this device only — sign in with a verified account to save it to GEM."); }).catch(()=>setSaved("Saved on this device only — connection unavailable."));
   }
   return (
     <GemMarketShell active="/desk/profile">

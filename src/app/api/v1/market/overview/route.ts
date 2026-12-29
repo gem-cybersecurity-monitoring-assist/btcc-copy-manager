@@ -1,6 +1,7 @@
 ﻿
 import { NextResponse } from "next/server";
 import { parsePublicMarket } from "@/lib/public-market";
+import { disconnectedProvenance, provenance } from "../../../../../../lib/gem-provenance.ts";
 
 export async function GET() {
   try {
@@ -12,8 +13,10 @@ export async function GET() {
     if (!response.ok) throw new Error("Market provider is unavailable");
     const assets = parsePublicMarket(await response.json());
     if (assets.length === 0) throw new Error("No validated market observations");
-    return NextResponse.json({ status: assets.length < 10 ? "partial" : "available", source: "CoinGecko public market reference", assets, asOf: new Date().toISOString(), note: "Spot reference data only. 24h volume is not order-book depth or executable liquidity." });
+    const receivedAt = new Date();
+    const newest = assets.map((a) => a.updatedAt).sort().at(-1) ?? null;
+    return NextResponse.json({ status: assets.length < 10 ? "partial" : "available", source: "CoinGecko public market reference", assets, asOf: receivedAt.toISOString(), provenance: provenance("CoinGecko public market reference", newest, receivedAt), note: "Spot reference data only. 24h volume is not order-book depth or executable liquidity." });
   } catch {
-    return NextResponse.json({ status: "unavailable", source: "CoinGecko public market reference", assets: [], asOf: null, note: "Market data unavailable; no live prices or liquidity signals are inferred." }, { status: 503 });
+    return NextResponse.json({ status: "unavailable", source: "CoinGecko public market reference", assets: [], asOf: null, provenance: disconnectedProvenance("CoinGecko public market reference"), note: "Market data unavailable; no live prices or liquidity signals are inferred." }, { status: 503 });
   }
 }

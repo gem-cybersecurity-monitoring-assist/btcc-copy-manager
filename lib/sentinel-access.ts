@@ -3,7 +3,7 @@ import type { CloudService, Result, SessionCookies } from "./cloud-core.ts";
 type Access = { allowed: boolean; result: Result; userId?: string };
 /** Shared Sentinel data is owner-only; ordinary workspace signup grants no access. */
 export async function authorizeSentinelOwner(
-  service: Pick<CloudService, "getSession"> | null,
+  service: Pick<CloudService, "getSession" | "auditOwnerAccess"> | null,
   cookies: SessionCookies,
   ownerUserId: string | undefined,
 ): Promise<Access> {
@@ -67,6 +67,15 @@ export async function authorizeSentinelOwner(
       "This service is restricted to the workspace owner.",
       lookup.cookies,
     );
+  // HOLD correction: owner access requires MFA (aal2) and a durable audit
+  // record. Both fail closed; only an explicit Leonard env opt-out relaxes.
+  if (process.env.GEM_OWNER_MFA_REQUIRED !== "false" && lookup.session.user.aal !== "aal2")
+    return deny(403, "owner_mfa_required", "Owner access requires multi-factor authentication (aal2). Enrol MFA, then sign in again.", lookup.cookies);
+  if (process.env.GEM_OWNER_AUDIT_REQUIRED !== "false") {
+    const audited = await service.auditOwnerAccess(cookies, "owner_access").catch(() => false);
+    if (!audited)
+      return deny(503, "owner_audit_unavailable", "Owner audit could not be recorded; access is closed until audit is available.", lookup.cookies);
+  }
   return {
     allowed: true,
     userId: owner,

@@ -10,6 +10,7 @@
 
 import { LIMITS, parseWorkspace, type Workspace } from "./workspace.ts";
 import { validateProfile } from "./gem-profile.ts";
+import { deriveAccountState } from "./gem-account-state.ts";
 
 export const RECOVERY_VERIFIER_COOKIE = "gem_cc_recovery_verifier";
 export const RECOVERY_COOKIE = "gem_cc_recovery";
@@ -20,7 +21,7 @@ export const REFRESH_COOKIE = "gem_cc_refresh";
 export const REFRESH_MAX_AGE = 60 * 60 * 24 * 30;
 
 export type CloudConfig = { url: string; key: string };
-export type CloudUser = { id: string; email?: string };
+export type CloudUser = { id: string; email?: string; emailVerified?: boolean; aal?: string };
 export type CookieOp = { name: string; value: string; maxAge: number };
 export type Result = { status: number; body: Record<string, unknown>; cookies?: CookieOp[] };
 export type SessionCookies = { access?: string; refresh?: string };
@@ -36,6 +37,17 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 export const PASSWORD_MIN = 12;
 export const PASSWORD_MAX = 256;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** aal claim from an access token already validated against /auth/v1/user. */
+export function tokenAal(accessToken: string | undefined): string | undefined {
+  if (!accessToken) return undefined;
+  try {
+    const part = accessToken.split(".")[1];
+    if (!part) return undefined;
+    const payload = JSON.parse(Buffer.from(part.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+    return typeof payload?.aal === "string" ? payload.aal : undefined;
+  } catch { return undefined; }
+}
 
 export function readCloudConfig(env: Record<string, string | undefined>): CloudConfig | null {
   const url = env.SUPABASE_URL?.trim().replace(/\/+$/, "");
@@ -173,7 +185,7 @@ export class CloudService {
     if (cookies.access) {
       const user = await this.call("/auth/v1/user", { headers: { Authorization: "Bearer " + cookies.access } });
       if (user.ok && typeof user.data?.id === "string") {
-        return { state: "authenticated", session: { user: { id: user.data.id, email: user.data.email }, accessToken: cookies.access }, cookies: [] };
+        return { state: "authenticated", session: { user: { id: user.data.id, email: user.data.email, emailVerified: Boolean(user.data.email_confirmed_at), aal: tokenAal(cookies.access) }, accessToken: cookies.access }, cookies: [] };
       }
       if (user.status === 0 || user.status >= 500) upstreamDown = true;
     }
@@ -183,7 +195,7 @@ export class CloudService {
       if (refreshed.ok && tokens.access_token && tokens.refresh_token && typeof tokens.user?.id === "string") {
         return {
           state: "authenticated",
-          session: { user: { id: tokens.user.id, email: tokens.user.email }, accessToken: tokens.access_token },
+          session: { user: { id: tokens.user.id, email: tokens.user.email, emailVerified: Boolean((tokens.user as any).email_confirmed_at), aal: tokenAal(tokens.access_token) }, accessToken: tokens.access_token },
           cookies: sessionCookies({ access_token: tokens.access_token, refresh_token: tokens.refresh_token, expires_in: tokens.expires_in }),
         };
       }
@@ -199,7 +211,7 @@ export class CloudService {
     if (lookup.state === "unavailable") {
       return { status: 200, body: { configured: true, authenticated: false, user: null, error: "The authentication service could not be reached. Your browser-local records still work." }, cookies: lookup.cookies };
     }
-    const user = lookup.state === "authenticated" ? { id: lookup.session.user.id, email: lookup.session.user.email } : null;
+    const user = lookup.state === "authenticated" ? { id: lookup.session.user.id, email: lookup.session.user.email, emailVerified: Boolean(lookup.session.user.emailVerified), mfa: lookup.session.user.aal === "aal2" } : null;
     return { status: 200, body: { configured: true, authenticated: Boolean(user), user }, cookies: lookup.cookies };
   }
 
@@ -349,10 +361,54 @@ export class CloudService {
     if (!parsed.ok) return { status: 400, body: { error: parsed.error, code: "invalid_profile" } };
     const auth = await this.requireSession(cookies, "save");
     if ("status" in auth) return auth;
-    const row = { user_id: auth.session.user.id, handle: parsed.profile.handle ?? null, country: parsed.profile.country ?? "Global", experience: parsed.profile.experience ?? null, instruments: parsed.profile.instruments ?? null, goal: parsed.profile.goal ?? null, risk: parsed.profile.risk ?? null, venue: parsed.profile.venue ?? null, progress: parsed.progress, account_state: parsed.state, updated_at: new Date().toISOString() };
+    const row = { user_id: auth.session.user.id, handle: parsed.profile.handle ?? null, country: parsed.profile.country ?? "Global", experience: parsed.profile.experience ?? null, instruments: parsed.profile.instruments ?? null, goal: parsed.profile.goal ?? null, risk: parsed.profile.risk ?? null, venue: parsed.profile.venue ?? null };
     const result = await this.call("/rest/v1/gem_profiles?on_conflict=user_id", { method: "POST", headers: { Authorization: "Bearer " + auth.session.accessToken, Prefer: "resolution=merge-duplicates,return=representation" }, body: JSON.stringify(row) });
     if (!result.ok) return { status: result.status === 409 ? 409 : result.status === 0 ? 503 : 502, body: { error: result.status === 409 ? "That handle is already taken." : "Profile could not be saved; nothing was changed.", code: "profile_save_failed" }, cookies: auth.cookies };
-    return { status: 200, body: { ok: true, profile: Array.isArray(result.data) ? result.data[0] : row, progress: parsed.progress, accountState: parsed.state }, cookies: auth.cookies };
+    const saved = Array.isArray(result.data) ? result.data[0] : null;
+    // progress/account_state come back from the server trigger; fall back to
+    // the same server-side computation only for display if DB not migrated yet.
+    return { status: 200, body: { ok: true, profile: saved ?? row, progress: saved?.progress ?? parsed.progress, accountState: saved?.account_state ?? parsed.state }, cookies: auth.cookies };
+  }
+
+  /** Protected account status: authoritative state + resume route. 401 when anonymous. */
+  async accountStatus(cookies: SessionCookies, ownerUserId?: string): Promise<Result> {
+    const auth = await this.requireSession(cookies, "access");
+    if ("status" in auth) return auth;
+    const profileResult = await this.getProfile(cookies);
+    const profile = profileResult.status === 200 ? (profileResult.body.profile as Record<string, unknown> | null) : null;
+    const isOwner = Boolean(ownerUserId && auth.session.user.id.toLowerCase() === ownerUserId.trim().toLowerCase());
+    const derived = deriveAccountState({
+      authenticated: true,
+      emailVerified: Boolean(auth.session.user.emailVerified),
+      profile,
+      isOwner,
+    });
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        accountId: auth.session.user.id,
+        emailVerified: Boolean(auth.session.user.emailVerified),
+        mfa: auth.session.user.aal === "aal2",
+        state: derived.state,
+        progress: derived.progress,
+        nextRoute: derived.nextRoute,
+        profileReady: profileResult.status === 200,
+      },
+      cookies: auth.cookies,
+    };
+  }
+
+  /** Owner audit write (own-row insert policy, no client read). Fail-closed caller. */
+  async auditOwnerAccess(cookies: SessionCookies, event: string): Promise<boolean> {
+    const auth = await this.requireSession(cookies, "access");
+    if ("status" in auth) return false;
+    const result = await this.call("/rest/v1/gem_owner_audit", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + auth.session.accessToken, Prefer: "return=minimal" },
+      body: JSON.stringify({ user_id: auth.session.user.id, event, aal: auth.session.user.aal ?? null }),
+    });
+    return result.ok;
   }
 
   async getWorkspace(cookies: SessionCookies): Promise<Result> {
