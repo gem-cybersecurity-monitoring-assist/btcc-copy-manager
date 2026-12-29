@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { MarketStrip } from "@/components/gem-market-live";
-import { GOOGLE_BUILD_URL, safeReturnTo } from "../../lib/gem-account-origin.ts";
+import { GOOGLE_BUILD_URL } from "../../lib/gem-account-origin.ts";
 import { clearOtherAccountKeys } from "../../lib/gem-local-scope.ts";
 
 export function GemAuthPage({ initialMode }: { initialMode: "signup" | "signin" }) {
@@ -45,9 +45,9 @@ export function GemAuthPage({ initialMode }: { initialMode: "signup" | "signin" 
       const status = await fetch("/api/account/status", { cache: "no-store" }).catch(() => null);
       const sj = status?.ok ? await status.json().catch(() => ({})) : {};
       if (sj.accountId) { try { clearOtherAccountKeys(window.localStorage, sj.accountId); } catch {} }
-      const returnTo = safeReturnTo(new URLSearchParams(window.location.search).get("return_to"));
-      // Owner/profile-incomplete resume in-app; active accounts return to the Google build.
-      window.location.assign(sj.nextRoute && sj.state !== "active" ? sj.nextRoute : returnTo);
+      // Leonard flow: sign-in redirects to the distinct client dashboard;
+      // market showcase does not reappear inside the signed account.
+      window.location.assign(sj.nextRoute || "/account/dashboard");
     } catch { setMsg("Network problem. Nothing was submitted twice; try again."); }
     finally { setBusy(false); }
   }

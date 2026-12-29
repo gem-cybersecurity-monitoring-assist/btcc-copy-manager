@@ -2,7 +2,7 @@
 create table if not exists public.gem_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   handle text unique check (handle is null or handle ~ '^[A-Za-z0-9_.-]{3,32}$'),
-  country text not null default 'Global', experience text, instruments text, goal text,
+  country text, -- no default: explicit 'Global' counts, untouched does not experience text, instruments text, goal text,
   risk text, venue text, progress int not null default 0 check (progress between 0 and 100),
   account_state text not null default 'profile-incomplete' check (account_state in ('unverified-email','profile-incomplete','active','suspended')),
   created_at timestamptz not null default now(), updated_at timestamptz not null default now()
