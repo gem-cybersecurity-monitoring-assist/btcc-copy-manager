@@ -6,7 +6,11 @@
 -- user_id (live actor_id is backfilled/retained deprecated, code falls back).
 -- Watchlist canonical table is gem_watchlist_items (gem_watchlist migrated).
 -- Idempotent; safe on fresh repo schema, pre-existing gem_profiles
--- (id/handle/display_name/avatar_url/bio/role/is_verified), and diverged live.
+-- (id/handle/display_name/avatar_url/bio/role/is_verified), legacy
+-- gem_follows/gem_admin_gate_states tables (canonical columns added and
+-- backfilled from legacy aliases, nothing dropped), and diverged live.
+-- Constraint creation tolerates duplicate_table (42P07: backing index name
+-- already exists live) as well as duplicate_object.
 -- Apply in Supabase project gem-copy-center. Gates stay closed.
 
 -- 1. Profiles: add Phase 1 columns to whatever gem_profiles already exists.
@@ -43,7 +47,7 @@ end $$;
 -- on_conflict=user_id (PostgREST upsert) needs a real unique constraint.
 do $$ begin
   alter table public.gem_profiles add constraint gem_profiles_user_id_key unique (user_id);
-exception when duplicate_object then null; end $$;
+exception when duplicate_object or duplicate_table then null; end $$;
 alter table public.gem_profiles alter column country drop default;
 -- Untouched legacy default: 'Global' with no other choice = not chosen.
 update public.gem_profiles set country = null
@@ -63,10 +67,98 @@ create table if not exists public.gem_admin_gate_states (
   gate text primary key, open boolean not null default false, changed_by uuid,
   approval_ref text, changed_at timestamptz not null default now(),
   check (open = false or (approval_ref is not null and length(trim(approval_ref)) > 0)));
-insert into public.gem_admin_gate_states(gate) values
- ('public-launch'),('public-auto-copy'),('signal-mainnet'),
- ('deposit-float'),('promoter-payout'),('pricing')
-on conflict (gate) do nothing;
+-- Legacy tables may already exist with other columns: CREATE IF NOT EXISTS
+-- above is then a no-op, so add canonical columns and backfill from legacy
+-- aliases. Nothing legacy is dropped; alias columns lose NOT NULL so
+-- canonical inserts cannot be blocked by them.
+alter table public.gem_follows
+  add column if not exists user_id uuid references auth.users(id) on delete cascade,
+  add column if not exists trader_id text,
+  add column if not exists created_at timestamptz not null default now();
+alter table public.gem_admin_gate_states
+  add column if not exists gate text,
+  add column if not exists open boolean not null default false,
+  add column if not exists changed_by uuid,
+  add column if not exists approval_ref text,
+  add column if not exists changed_at timestamptz not null default now();
+do $$
+declare alias_col text;
+begin
+  foreach alias_col in array array['follower_id','follower_user_id','follower'] loop
+    if exists (select 1 from information_schema.columns where table_schema='public'
+               and table_name='gem_follows' and column_name=alias_col) then
+      execute format('update public.gem_follows set user_id = %I::text::uuid
+                       where user_id is null and %I::text ~ ''^[0-9a-fA-F-]{36}$'' and exists (select 1 from auth.users u where u.id = %I::text::uuid)', alias_col, alias_col, alias_col);
+      execute format('alter table public.gem_follows alter column %I drop not null', alias_col);
+    end if;
+  end loop;
+  foreach alias_col in array array['followed_id','followed_trader_id','trader_handle','followed'] loop
+    if exists (select 1 from information_schema.columns where table_schema='public'
+               and table_name='gem_follows' and column_name=alias_col) then
+      execute format('update public.gem_follows set trader_id = %I::text
+                       where trader_id is null and %I is not null', alias_col, alias_col);
+      execute format('alter table public.gem_follows alter column %I drop not null', alias_col);
+    end if;
+  end loop;
+  foreach alias_col in array array['gate_name','name','key','gate_key'] loop
+    if exists (select 1 from information_schema.columns where table_schema='public'
+               and table_name='gem_admin_gate_states' and column_name=alias_col) then
+      execute format('update public.gem_admin_gate_states set gate = %I::text
+                       where gate is null and %I is not null', alias_col, alias_col);
+      execute format('alter table public.gem_admin_gate_states alter column %I drop not null', alias_col);
+    end if;
+  end loop;
+  foreach alias_col in array array['is_open','enabled','is_enabled'] loop
+    if exists (select 1 from information_schema.columns where table_schema='public'
+               and table_name='gem_admin_gate_states' and column_name=alias_col) then
+      execute format('update public.gem_admin_gate_states set open = coalesce(%I::boolean, false)',
+                     alias_col);
+      execute format('alter table public.gem_admin_gate_states alter column %I drop not null', alias_col);
+    end if;
+  end loop;
+  foreach alias_col in array array['updated_by','actor_id'] loop
+    if exists (select 1 from information_schema.columns where table_schema='public'
+               and table_name='gem_admin_gate_states' and column_name=alias_col) then
+      execute format('update public.gem_admin_gate_states set changed_by = %I::text::uuid
+                       where changed_by is null and %I::text ~ ''^[0-9a-fA-F-]{36}$''', alias_col, alias_col);
+    end if;
+  end loop;
+  foreach alias_col in array array['approval_reference','approval'] loop
+    if exists (select 1 from information_schema.columns where table_schema='public'
+               and table_name='gem_admin_gate_states' and column_name=alias_col) then
+      execute format('update public.gem_admin_gate_states set approval_ref = %I::text
+                       where approval_ref is null and %I is not null', alias_col, alias_col);
+    end if;
+  end loop;
+end $$;
+-- Dedupe canonical pairs/gates before unique constraints (legacy tables may
+-- hold repeats); for gates keep a closed row preferentially, gates stay shut.
+delete from public.gem_follows a using public.gem_follows b
+ where a.user_id is not null and a.trader_id is not null
+   and a.user_id = b.user_id and a.trader_id = b.trader_id
+   and a.ctid > b.ctid;
+delete from public.gem_admin_gate_states a using public.gem_admin_gate_states b
+ where a.gate is not null and a.gate = b.gate
+   and (a.open and not b.open or (a.open = b.open and a.ctid > b.ctid));
+do $$ begin
+  alter table public.gem_follows
+    add constraint gem_follows_user_trader_key unique (user_id, trader_id);
+exception when duplicate_object or duplicate_table then null; end $$;
+do $$ begin
+  alter table public.gem_admin_gate_states
+    add constraint gem_admin_gate_states_gate_key unique (gate);
+exception when duplicate_object or duplicate_table then null; end $$;
+update public.gem_admin_gate_states set open = false where open;
+do $$ begin
+  alter table public.gem_admin_gate_states
+    add constraint gem_admin_gate_states_open_check
+    check (open = false or (approval_ref is not null and length(trim(approval_ref)) > 0));
+exception when duplicate_object or duplicate_table then null; end $$;
+-- Canonical six gates, forced closed on every reconcile run.
+insert into public.gem_admin_gate_states(gate, open) values
+ ('public-launch',false),('public-auto-copy',false),('signal-mainnet',false),
+ ('deposit-float',false),('promoter-payout',false),('pricing',false)
+on conflict (gate) do update set open = false;
 do $$ begin
   if to_regclass('public.gem_watchlist') is not null
      and exists (select 1 from information_schema.columns where table_schema='public'
@@ -143,7 +235,7 @@ alter table public.gem_profiles add constraint gem_profiles_account_state_check
 do $$ begin
   alter table public.gem_profiles add constraint gem_profiles_progress_check
     check (progress between 0 and 100);
-exception when duplicate_object then null; end $$;
+exception when duplicate_object or duplicate_table then null; end $$;
 
 -- 5. RLS + column grants: clients write choice columns only, never
 -- progress/account_state; owner audit insert-own with MFA aal2 only.

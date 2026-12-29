@@ -99,7 +99,26 @@ test("live schema reconcile: profile-complete alias, Global explicit, actor_id f
   assert.match(sql, /actor_id::text::uuid/);
   assert.match(sql, /gem_watchlist_items/);
   assert.match(sql, /gem_profiles_user_id_key/);
+  // Live deviations: legacy gates/follows tables + duplicate_table (42P07).
+  assert.match(sql, /duplicate_object or duplicate_table/);
+  assert.match(sql, /alter table public\.gem_follows[\s\S]*add column if not exists trader_id/);
+  assert.match(sql, /alter table public\.gem_admin_gate_states[\s\S]*add column if not exists gate/);
+  assert.match(sql, /follower_id/); assert.match(sql, /gate_name/);
+  assert.match(sql, /on conflict \(gate\) do update set open = false/);
+  assert.doesNotMatch(sql, /drop table/i);
   assert.doesNotMatch(sql, /grant (insert|update) \([^)]*(progress|account_state)/);
   assert.match(read("lib/cloud-core.ts"), /actor_id: auth\.session\.user\.id/);
   assert.doesNotMatch(read("lib/cloud-core.ts"), /country: parsed\.profile\.country \?\? "Global"/);
+});
+
+test("auth pages never auto-redirect; explicit Continue/Sign out only", () => {
+  const auth = read("src/components/gem-auth-page.tsx");
+  // useEffect status check must not navigate (anonymous + signed-in stay on form)
+  const effect = auth.slice(auth.indexOf("useEffect"), auth.indexOf("async function signOut"));
+  assert.doesNotMatch(effect, /window\.location\.assign/);
+  assert.match(auth, /Continue to your account/);
+  assert.match(auth, /Sign out/);
+  assert.match(auth, /\/api\/auth\/logout/);
+  assert.match(read("src/components/gem-client-dashboard.tsx"), /Sign out/);
+  assert.match(read("src/components/gem-client-dashboard.tsx"), /\/api\/auth\/logout/);
 });

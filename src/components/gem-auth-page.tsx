@@ -10,22 +10,27 @@ export function GemAuthPage({ initialMode }: { initialMode: "signup" | "signin" 
   const [confirm, setConfirm] = useState(""); const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
   const [verifySent, setVerifySent] = useState(false);
-  const [resume, setResume] = useState("");
-  // Resume: a signed-in visitor never sees a blank form; route by server state.
+  const [signedIn, setSignedIn] = useState<{ state: string; nextRoute: string } | null>(null);
+  // No auto-redirect: anonymous AND signed-in visitors stay on this form.
+  // A signed-in visitor chooses Continue or Sign out explicitly.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("verified") === "1") setMsg("Email verified. Sign in again to continue to your profile.");
     if (params.get("verify") === "1") { setVerifySent(true); setMsg("Verify your email first, then sign in again."); }
     fetch("/api/account/status", { cache: "no-store" }).then(async (r) => {
-      if (!r.ok) return;
+      if (!r.ok) return; // anonymous: stay on the form
       const j = await r.json().catch(() => ({}));
       if (j.accountId) { try { clearOtherAccountKeys(window.localStorage, j.accountId); } catch {} }
-      if (j.nextRoute && j.state !== "anonymous") {
-        setResume(`Signed in — account state: ${j.state}. Continuing…`);
-        window.location.assign(j.nextRoute);
-      }
-    }).catch(() => setResume("Account status could not be checked. You can still sign in below."));
+      if (j.nextRoute && j.state && j.state !== "anonymous") setSignedIn({ state: j.state, nextRoute: j.nextRoute });
+    }).catch(() => {});
   }, []);
+  async function signOut() {
+    setBusy(true);
+    try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
+    setSignedIn(null); setPassword(""); setConfirm("");
+    setMsg("Signed out. You can sign in or create an account below.");
+    setBusy(false);
+  }
   async function post(path: string, body: unknown) {
     const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     return { r, j: await r.json().catch(() => ({})) };
@@ -66,7 +71,13 @@ export function GemAuthPage({ initialMode }: { initialMode: "signup" | "signin" 
           <button type="button" role="tab" aria-selected={mode === "signup"} onClick={() => setMode("signup")}>Create account</button>
           <button type="button" role="tab" aria-selected={mode === "signin"} onClick={() => setMode("signin")}>Sign in again</button>
         </div>
-        {resume && <p role="status">{resume}</p>}
+        {signedIn && (
+          <div role="status">
+            <p>You are already signed in — account state: {signedIn.state}.</p>
+            <button className="gm-btn gm-btn-primary" type="button" onClick={() => window.location.assign(signedIn.nextRoute)}>Continue to your account</button>{" "}
+            <button className="gm-btn gm-btn-ghost" type="button" disabled={busy} onClick={signOut}>Sign out</button>
+          </div>
+        )}
         {verifySent ? (
           <div><h2>Verify your email</h2><p role="status">{msg}</p>
             <button className="gm-btn gm-btn-ghost" type="button" disabled={busy || !email} onClick={resend}>Resend confirmation</button>{" "}
