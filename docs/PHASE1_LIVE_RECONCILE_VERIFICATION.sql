@@ -16,3 +16,14 @@ select gate, open from public.gem_admin_gate_states order by gate;
 -- 4) Owner audit columns (expect user_id present; actor_id deprecated/null ok):
 select column_name from information_schema.columns
  where table_schema='public' and table_name='gem_owner_audit' order by 1;
+-- 5) Legacy gates/follows reconciled (expect canonical columns present):
+select table_name, column_name from information_schema.columns
+ where table_schema='public'
+   and ((table_name='gem_follows' and column_name in ('user_id','trader_id'))
+     or (table_name='gem_admin_gate_states' and column_name in ('gate','open','approval_ref')))
+ order by 1,2;
+-- 6) No duplicate canonical follows/gates (expect 0 rows each):
+select user_id, trader_id, count(*) from public.gem_follows
+ where user_id is not null and trader_id is not null group by 1,2 having count(*)>1;
+select gate, count(*) from public.gem_admin_gate_states
+ where gate is not null group by 1 having count(*)>1;

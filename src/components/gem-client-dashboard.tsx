@@ -17,7 +17,8 @@ export function GemClientDashboard(){
  return <main style={S.main}>
   <header style={S.head}><div><p style={S.eyebrow}>GEM CRYPTO DESK · CLIENT ACCOUNT</p><h1 style={S.h1}>Investment &amp; portfolio dashboard</h1>
   <p style={S.muted}>Market showcase is gone inside your account. Your money stays in your own venue/wallet — GEM holds no custody and never asks seed phrase, private key or OTP.</p></div>
-  <div style={S.badge}>State: {status.state} · Profile {status.progress??0}% · Email {status.emailVerified?"verified":"not verified"}</div></header>
+  <div style={S.badge}>State: {status.state} · Profile {status.progress??0}% · Email {status.emailVerified?"verified":"not verified"}{" "}
+  <button type="button" style={S.signOut} onClick={async()=>{try{await fetch("/api/auth/logout",{method:"POST"});}catch{} window.location.assign("/sign-in");}}>Sign out</button></div></header>
   <nav aria-label="Client dashboard" style={S.nav}>{SECTIONS.map(s=><a key={s} style={S.navA} href={"#"+s.toLowerCase().replace(" ","-")}>{s}</a>)}</nav>
   <section id="overview" style={S.card}><h2>Overview</h2><p style={S.muted}>No venue/wallet connected yet, so equity, cash and P&amp;L are honestly blank — never sample balances. Connect read-only first in Connections.</p></section>
   <section id="portfolio" style={S.card}><h2>Portfolio</h2><p style={S.muted}>Positions, average cost, realised/unrealised P&amp;L, fees and funding appear only from your connected venue/wallet records.</p></section>
@@ -40,4 +41,5 @@ const S:Record<string,React.CSSProperties>={
  eyebrow:{color:"#22e66e",letterSpacing:2,fontSize:12,fontWeight:800},h1:{fontSize:34,margin:"6px 0"},
  muted:{color:"#b8b8c0",lineHeight:1.6},badge:{border:"1px solid #2a2a30",borderRadius:999,padding:"8px 14px",background:"#17171b"},
  nav:{display:"flex",gap:8,flexWrap:"wrap",margin:"20px 0"},navA:{color:"#f5f5f7",border:"1px solid #2a2a30",borderRadius:999,padding:"8px 14px",textDecoration:"none",background:"#17171b"},
- card:{background:"#17171b",border:"1px solid #2a2a30",borderRadius:18,padding:20,margin:"14px 0"},link:{color:"#22e66e"}};
+ card:{background:"#17171b",border:"1px solid #2a2a30",borderRadius:18,padding:20,margin:"14px 0"},link:{color:"#22e66e"},
+ signOut:{background:"transparent",color:"#f5f5f7",border:"1px solid #2a2a30",borderRadius:999,padding:"6px 12px",cursor:"pointer"}};
