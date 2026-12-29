@@ -7,7 +7,7 @@ import "../../desk.css";
 import "../../market.css";
 
 const GROUPS = [
-  { id: "country", title: "Where are you building from?", options: ["Nigeria", "USA", "Other country"] },
+  { id: "country", title: "Where are you building from?", options: ["Global", "Nigeria", "USA", "Other country"] },
   { id: "experience", title: "Your experience", options: ["New — learning first", "Some trading", "Experienced trader"] },
   { id: "instruments", title: "What do you want to follow?", options: ["Crypto", "Stocks & ETFs", "Crypto + stocks", "Event markets (preview)"] },
   { id: "goal", title: "Your goal", options: ["Learn and grow slowly", "Copy with $10 test first", "Promote and earn referral"] },
@@ -17,13 +17,16 @@ const GROUPS = [
 
 export default function ProfileBuildPage() {
   const [picked, setPicked] = useState<Record<string, string>>({});
-  useEffect(() => { try { setPicked(JSON.parse(localStorage.getItem("gem-profile-build") || "{}")); } catch {} }, []);
+  useEffect(() => { try { setPicked(JSON.parse(localStorage.getItem("gem-profile-build") || "{}")); } catch {}
+    fetch("/api/profile",{cache:"no-store"}).then(async r=>{ if(!r.ok) return; const j=await r.json(); if(j.profile){ const p={country:j.profile.country,experience:j.profile.experience,instruments:j.profile.instruments,goal:j.profile.goal,risk:j.profile.risk,venue:j.profile.venue}; setPicked(Object.fromEntries(Object.entries(p).filter(([,v])=>v))); setSaved("Profile loaded from your verified account."); } }).catch(()=>{}); }, []);
+  const [saved,setSaved]=useState("");
   const done = Object.fromEntries(GROUPS.map((g) => [g.id, Boolean(picked[g.id])]));
   const progress = profileProgress(done);
   function pick(id: string, value: string) {
     const next = { ...picked, [id]: value };
     setPicked(next);
     try { localStorage.setItem("gem-profile-build", JSON.stringify(next)); } catch {}
+    fetch("/api/profile",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(next)}).then(async r=>{ setSaved(r.ok?"Profile saved to your verified account.":"Saved on this device only — sign in with a verified account to save it to GEM."); }).catch(()=>setSaved("Saved on this device only — connection unavailable."));
   }
   return (
     <GemMarketShell active="/desk/profile">
@@ -33,7 +36,7 @@ export default function ProfileBuildPage() {
         <a className="gm-btn gm-btn-primary" href="/sign-up">Create account</a>
         <a className="gm-btn gm-btn-ghost" href="/sign-in">Sign in again</a>
       </div>
-      <MarketStrip />
+      <MarketStrip />{saved && <p role="status">{saved}</p>}
       <section className="gm-section" aria-label="Profile progress">
         <div className="gm-section-head"><div><p className="gm-eyebrow">Profile {progress.pct}%</p>
         <h2>{progress.ready ? "Profile ready — enter the live Desk" : `${progress.complete} of ${progress.total} steps done`}</h2></div></div>

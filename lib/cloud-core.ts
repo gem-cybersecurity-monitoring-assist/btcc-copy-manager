@@ -9,6 +9,7 @@
 // - Passwords and tokens are never logged or echoed back to the browser.
 
 import { LIMITS, parseWorkspace, type Workspace } from "./workspace.ts";
+import { validateProfile } from "./gem-profile.ts";
 
 export const RECOVERY_VERIFIER_COOKIE = "gem_cc_recovery_verifier";
 export const RECOVERY_COOKIE = "gem_cc_recovery";
@@ -334,6 +335,24 @@ export class CloudService {
     if (lookup.state === "authenticated") return { session: lookup.session, cookies: lookup.cookies };
     if (lookup.state === "unavailable") return { status: 503, body: { error: "The authentication service could not be reached. Try again shortly.", code: "auth_unreachable" } };
     return { status: 401, body: { error: `Sign in to ${action} your cloud workspace.`, code: "not_authenticated" }, cookies: lookup.cookies };
+  }
+
+  async getProfile(cookies: SessionCookies): Promise<Result> {
+    const auth = await this.requireSession(cookies, "access");
+    if ("status" in auth) return auth;
+    const result = await this.call("/rest/v1/gem_profiles?select=handle,country,experience,instruments,goal,risk,venue,progress,account_state,updated_at&user_id=eq." + encodeURIComponent(auth.session.user.id) + "&limit=1", { headers: { Authorization: "Bearer " + auth.session.accessToken } });
+    if (!result.ok || !Array.isArray(result.data)) return { status: result.status === 0 ? 503 : 502, body: { error: "Profile could not be read. It may not be set up yet; nothing was changed.", code: "profile_read_failed" }, cookies: auth.cookies };
+    return { status: 200, body: { ok: true, profile: result.data[0] ?? null }, cookies: auth.cookies };
+  }
+  async putProfile(cookies: SessionCookies, body: unknown): Promise<Result> {
+    const parsed = validateProfile(body);
+    if (!parsed.ok) return { status: 400, body: { error: parsed.error, code: "invalid_profile" } };
+    const auth = await this.requireSession(cookies, "save");
+    if ("status" in auth) return auth;
+    const row = { user_id: auth.session.user.id, handle: parsed.profile.handle ?? null, country: parsed.profile.country ?? "Global", experience: parsed.profile.experience ?? null, instruments: parsed.profile.instruments ?? null, goal: parsed.profile.goal ?? null, risk: parsed.profile.risk ?? null, venue: parsed.profile.venue ?? null, progress: parsed.progress, account_state: parsed.state, updated_at: new Date().toISOString() };
+    const result = await this.call("/rest/v1/gem_profiles?on_conflict=user_id", { method: "POST", headers: { Authorization: "Bearer " + auth.session.accessToken, Prefer: "resolution=merge-duplicates,return=representation" }, body: JSON.stringify(row) });
+    if (!result.ok) return { status: result.status === 409 ? 409 : result.status === 0 ? 503 : 502, body: { error: result.status === 409 ? "That handle is already taken." : "Profile could not be saved; nothing was changed.", code: "profile_save_failed" }, cookies: auth.cookies };
+    return { status: 200, body: { ok: true, profile: Array.isArray(result.data) ? result.data[0] : row, progress: parsed.progress, accountState: parsed.state }, cookies: auth.cookies };
   }
 
   async getWorkspace(cookies: SessionCookies): Promise<Result> {
