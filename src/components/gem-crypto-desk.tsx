@@ -1,11 +1,11 @@
 "use client";
 import { DeskOfflineNotice } from "./desk-resilience.tsx";
 import { LivePredict } from "./live-predict.tsx";
-import { DeskClientPortfolio, DeskTraderLeaderboard } from "./desk-client-workspace.tsx";
 import { useEffect, useMemo, useState } from "react";
 import { blank, scoreTrader, seedTraders } from "../../lib/desk-scorecard.ts";
 import { gateProgressPct, journalGates, venueDetails, venueFreshness, VENUE_KIND_LABEL } from "../../lib/desk-venues-journal.ts";
-import { GUARDIAN_CHECKLIST, evaluateGuardian } from "../../lib/desk-guardian.ts";
+import { GUARDIAN_CHECKLIST, evaluateGuardian, type LiquidityFlowInput } from "../../lib/desk-guardian.ts";
+import type { LiquidityFlowReadings } from "../../lib/desk-liquidity-live.ts";
 import { traderSlug } from "../../lib/desk-trader-detail.ts";
 import { noPublishedNoteMessage } from "../../lib/desk-market-note.ts";
 import { REAL_RECEIPT, VERIFY_LINE } from "../../lib/desk-share-pack.ts";
@@ -41,10 +41,6 @@ const receipts = [
 ];
 
 export function GemCryptoDesk() {
-  // Prerendered text uses recorded dates. Relative ages start after hydration.
-  const [deskDate, setDeskDate] = useState<Date | null>(null);
-  useEffect(() => { setDeskDate(new Date()); }, []);
-  const dateLabel = (prefix: string, date: string) => deskDate ? datedLabel(prefix, date, deskDate) : `${prefix} ${date}`;
   const [locale, setLocale] = useState<DeskLocale>("en");
   const t = (key: Parameters<typeof deskString>[1], vars?: Record<string,string>) => deskString(locale, key, vars);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -97,7 +93,28 @@ export function GemCryptoDesk() {
     } catch { setShareMsg("Share pack check could not run — try again later."); }
   }
   const [guardian, setGuardian] = useState<Record<string, boolean>>({});
-  const guardianResult = evaluateGuardian(guardian);
+  // Live Liquidity Flow Guard readings (OKX public via /market/liquidity).
+  // The hard gate is always active in this UI: while loading or on fetch
+  // failure the input is {} — unknown = watch, which blocks. Only a live
+  // "trade" verdict passes; the manual checklist item never overrides it.
+  const [liquidityReadings, setLiquidityReadings] = useState<LiquidityFlowReadings | null>(null);
+  const [liquidityState, setLiquidityState] = useState<"loading" | "live" | "unavailable">("loading");
+  async function refreshLiquidityFlow() {
+    setLiquidityState("loading");
+    try {
+      const r = await fetch("/api/v1/market/liquidity", { cache: "no-store", signal: AbortSignal.timeout(9000) });
+      const j = await r.json().catch(() => null);
+      const readings = j?.liquidityFlow as LiquidityFlowReadings | undefined;
+      if (readings && readings.input && typeof readings.input === "object") {
+        setLiquidityReadings(readings);
+        setLiquidityState(readings.supplied?.length ? "live" : "unavailable");
+      } else { setLiquidityReadings(null); setLiquidityState("unavailable"); }
+    } catch { setLiquidityReadings(null); setLiquidityState("unavailable"); }
+  }
+  useEffect(() => { void refreshLiquidityFlow(); }, []);
+  const liquidityInput: LiquidityFlowInput = liquidityReadings?.input ?? {};
+  const guardianResult = evaluateGuardian(guardian, liquidityInput);
+  const liquidityFlow = guardianResult.liquidityFlow;
   const [report, setReport] = useState({ platform: "Telegram", handle: "", profileUrl: "", description: "", contact: "", website: "" });
   const [reportMsg, setReportMsg] = useState("");
   async function submitReport(e: any) {
@@ -154,70 +171,25 @@ export function GemCryptoDesk() {
   const printCard = buildPrintShareCard(sharePack);
   async function copyShare(text: string) { try { await navigator.clipboard.writeText(text); setShareMsg("Copied. Paste it yourself — GEM does not post for you."); } catch { setShareMsg("Copy failed — select the text and copy manually."); } }
   return (
-    <div className="desk market-home" data-market-home="file-style"><DeskOfflineNotice />
+    <div className="desk"><DeskOfflineNotice />
       <header className="desk-hero">
-        <p className="eyebrow"><a href="#identity">GEM Cybersecurity &amp; Monitoring Assist</a></p>
+        <p className="eyebrow">GEM Cybersecurity-Monitoring Assist</p>
         <h1>GEM Crypto Desk</h1>
-        <p className="lede">Watch BTC and SOL, compare traders by risk, and review your portfolio.</p>
+        <p className="lede">{t("hero.lede")}</p>
+        <nav className="actions" aria-label="Desk sections and official links">
+          <a href="/copy-center/unified">Open Copy Center</a><a href="#start">{t("nav.start")}</a><a href="#scorecard">{t("nav.scorecard")}</a><a href="#proof">{t("nav.proof")}</a><a href="#terms">{t("nav.terms")}</a><a href="/desk/admin">Admin</a><button type="button" aria-expanded={helpOpen} aria-controls="keyboard-help" onClick={() => setHelpOpen((v) => !v)}>{t("keyboard.open")}</button>
+          <a href="https://partner.btcc.com/us/c/7PSOT6" aria-label="BTCC user link, affiliate code 7PSOT6">BTCC user link</a>
+          <a href="https://partner.btcc.com/us/b/7PSOT6" aria-label="BTCC agent link, affiliate code 7PSOT6">BTCC agent link</a>
+        </nav>
+        <p className="disclosure">{t("hero.disclosure")}</p>
+        <label>{t("language.label")}<select value={locale} onChange={(e) => setLocale(e.target.value as DeskLocale)} aria-label="Desk language">{DESK_LOCALES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select></label>
       </header>
 
-      <nav className="desk-market-nav" aria-label="Market workspace">
-        <a href="#live-showcase">Markets</a>
-        <a href="#trader-leaderboard">Top traders</a>
-        <a href="#client-portfolio">Portfolio</a>
-        <a href="#start">Trading guide</a>
-      </nav>
-
-      <div className="desk-market-grid">
-        <section className="panel desk-market-chart" id="live-showcase" aria-labelledby="desk-markets-title">
-          <div className="market-section-title">
-            <h2 id="desk-markets-title">Live market preview</h2>
-            <a className="market-text-link" href="/desk/live">Full chart <span aria-hidden="true">↗</span></a>
-          </div>
-          <p className="market-muted">BTC and SOL · 15-minute markets · Read-only preview</p>
-          <LivePredict variant="full" embedded />
-          <div className="market-panel-actions">
-            <a className="market-text-link" href="#trader-leaderboard">Explore traders <span aria-hidden="true">→</span></a>
-          </div>
-        </section>
-        <DeskTraderLeaderboard />
-      </div>
-
-      <DeskClientPortfolio />
-
-      <section className="panel" id="final-architecture" aria-label="Final app architecture">
-        <h2>How GEM Crypto Desk works</h2>
-        <p>The Desk brings market research, copy controls and paper signals together. Venues connect to your own account.</p>
-        <ul className="market-architecture-list">{FINAL_ARCHITECTURE.map((room) => (
-          <li key={room.room}>
-            <h3>{room.room}</h3>
-            <p>{room.job}</p>
-            <p className="market-muted">Continues to {room.handsTo}</p>
-          </li>
-        ))}</ul>
-        <p><strong>{FINAL_BOUNDARY}</strong></p>
-      </section>
-
-      <section className="panel" id="start-journey">
-        <h2 id="start">Start</h2>
-        <p className="market-start-rule">Start with $10. Review before scaling.</p>
-        <p>Do the steps in order. Each step hands you to the next; skipping a step is how people lose money. Nothing here activates live trading for you — you decide, in your own account, at every step.</p>
-        <ol>
-          <li><strong>Step 1 — Read the Market Economy note.</strong> Economy first, then liquidity, liquidation risk, chart insight, and finally trade / watch / no-trade. If the note says no-trade, the journey stops for today — that is the Guardian protecting you, not a missed opportunity.</li>
-          <li><strong>Step 2 — Check the scorecard and Guardian.</strong> A trader is scored on drawdown, leverage and follower PnL, not headline return. Unknown drawdown, leverage or profit-share blocks eligible — unknown risk is never scored as safe. Guardian caps size, sets TP/SL and holds the kill switch.</li>
-          <li><strong>Step 3 — The $10 test rule.</strong> Start with only $10 with any trader. Scale only after 20 closed trades net positive after fees, funding and profit-share, plus Leonard review. Before 20/20 the honest label is testing — not proven, not earnings.</li>
-          <li><strong>Step 4 — Root/child code.</strong> Join only through the official link so the chain records Root 7PSOT6 → child → you. Check the code before you deposit; a wrong code means your activity is not recorded under GEM and any rebate cannot be traced to you.</li>
-          <li><strong>Step 5 — Receipt and proof.</strong> Every earning or rebate claim needs its receipt first: ID, venue/source, amount, date, status and code chain. Losers and costs are shown beside wins. No receipt, no claim.</li>
-          <li><strong>Step 6 — Support and security.</strong> Official links only from this page. Admins never DM first and never ask seed phrase, private key, password or OTP. Report impersonators by email/text with screenshot evidence — GEM does not take support calls.</li>
-        </ol>
-      </section>
-
       <section className="panel" id="identity" aria-label="Digital identity — who we are">
-        <h2>GEM digital identity</h2>
-        <label>{t("language.label")}<select value={locale} onChange={(e) => setLocale(e.target.value as DeskLocale)} aria-label="Desk language">{DESK_LOCALES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select></label>
+        <h2>Verified source first — who we are</h2><p><strong>Fast door, reliable house.</strong> People come to earn, not gamble: the architecture provides service and benefit first — identity, Guardian, proof — earn, then viral.</p>
         <p>{WHO_WE_ARE}</p>
-        <div className="grid market-identity-grid">{IDENTITY_ITEMS.map((i) => <article className="card" key={i.id}><span>{i.platform.toUpperCase()}</span><h3><a href={i.href}>{i.handle}</a></h3><p>{i.detail}</p><p><small>{i.status}. Showcase only — no NFT value or income promise.</small></p></article>)}</div>
-        <div className="market-country" role="group" aria-label="Choose your country">
+        <div className="grid">{IDENTITY_ITEMS.map((i) => <article className="card" key={i.id}><span>{i.platform.toUpperCase()}</span><h3><a href={i.href}>{i.handle}</a></h3><p>{i.detail}</p><p><small>{i.status}. Showcase only — no NFT value or income promise.</small></p></article>)}</div>
+        <div role="group" aria-label="Choose your country">
           <button type="button" aria-pressed={country === "NG"} onClick={() => chooseCountry("NG")}>🇳🇬 Nigeria</button>
           <button type="button" aria-pressed={country === "US"} onClick={() => chooseCountry("US")}>🇺🇸 USA</button>
           {installEvt ? <button type="button" onClick={async () => { installEvt.prompt(); setInstallEvt(null); }}>📲 Install GEM Desk app</button> : <span> Install: browser menu → Add to Home Screen.</span>}
@@ -226,10 +198,21 @@ export function GemCryptoDesk() {
         <p><strong>{COUNTRIES[country].label}:</strong> {COUNTRIES[country].language} {COUNTRIES[country].rules} {COUNTRIES[country].payment} <a href={COUNTRIES[country].detailHref}>{COUNTRIES[country].label} detail page →</a></p>
       </section>
 
+      <section className="panel" id="live-showcase" aria-label="Live trading preview showcase">
+        <h2>🔴 Live trading preview — real market flow</h2>
+        <p>Exact standalone live version, same as /desk/live: BTC/SOL 15-minute markets tick by tick. Preview only — not advice, no placement, not gambling.</p>
+        <LivePredict variant="full" />
+      </section>
+
+      <section className="panel" id="final-architecture" aria-label="Final app architecture">
+        <h2>Final app architecture — all services, one flow</h2>
+        <p>Reviewed service by service, defined 2026-12-27. Desk is the front room, Copy Center the control room, Crypto Signal Bot the engine room, Telegram the community mirror, venues plug into your own account.</p>
+        <div className="grid">{FINAL_ARCHITECTURE.map((r) => <article className="card" key={r.room}><span>ROOM</span><h3>{r.room}</h3><p>{r.job}</p><strong>Hands to {r.handsTo}</strong></article>)}</div>
+        <p><strong>{FINAL_BOUNDARY}</strong></p>
+      </section>
+
       <section className="panel" id="official-links" aria-label="Official links">
         <h2>Official links — verify here first</h2>
-        <p className="disclosure">{t("hero.disclosure")}</p>
-        <button type="button" aria-expanded={helpOpen} aria-controls="keyboard-help" onClick={() => setHelpOpen((value) => !value)}>{t("keyboard.open")}</button>
         <p>Only trust links on this page. Admins never DM first and never ask seed phrase, private key, password or OTP.</p>
         <ul>{OFFICIAL_LINKS.map((l) => <li key={l.id}><a href={l.href}>{l.label}</a> — {l.note}</li>)}
         <li>{TELEGRAM_PLACEHOLDER}</li></ul>
@@ -307,11 +290,25 @@ export function GemCryptoDesk() {
       <section className="panel" id="market-economy-table"><h2>Market Economy — honest data table + chart placeholder</h2><p>{marketTable.chart.label}. {marketTable.chart.message}</p><div className="gate-bar" role="img" aria-label="Chart placeholder: no live chart data connected, no invented series drawn"><div className="gate-fill" style={{ width: "0%" }} /></div><div className="table-scroll" tabIndex={0} role="region" aria-label="Market Economy data table, scrollable"><table><caption>Market Economy layers — published values only, unknown stays blank</caption><thead><tr><th scope="col">Layer</th><th scope="col">Value</th><th scope="col">Source</th><th scope="col">Status</th></tr></thead><tbody>{marketTable.rows.map((r) => <tr key={r.layer}><td>{r.layer}</td><td>{r.value}</td><td>{r.source}</td><td>{r.status === "published" ? "Published note" : "Not published — unknown"}</td></tr>)}</tbody></table></div><p>Economy → liquidity → liquidation risk → chart insight → Guardian trade / watch / no-trade. A missing layer means watch or no-trade, never a guessed signal.</p></section>
 
       <section aria-labelledby="public-pages"><h2 id="public-pages">Public pages</h2><div className="grid">
+        <article className="card" id="start"><span>START</span><h3>Start Here</h3><p>$10 test. Test and understand first. Affiliate disclosure. No custody.</p><strong>Hands to Signal</strong></article>
         <article className="card" id="learn"><span>LEARN</span><h3>Academy</h3><p>7-day risk course: economy, liquidity, liquidation, sizing, journal.</p><strong>Hands to Proof League</strong></article>
         <article className="card" id="scorecard"><span>SCORECARD</span><h3>Trader Scorecard</h3><p>Drawdown, leverage, follower PnL, consistency. Unknown risk blocks eligible.</p><strong>Hands to Guardian</strong></article>
         <article className="card" id="proof"><span>PROOF</span><h3>Proof League</h3><p>20 closed trades, fees, funding, profit-share, losers shown, receipts first.</p><strong>Hands to Rebate</strong></article>
         <article className="card" id="support"><span>SUPPORT</span><h3>Support / Security</h3><p>Official links only. Report impersonators. Admins never DM first.</p><strong>Hands to Desk</strong></article>
         </div>
+      </section>
+
+      <section className="panel" id="start-journey">
+        <h2>Start — your journey, page by page, one automated flow</h2><LivePredict variant="compact" />
+        <p>Do the steps in order. Each step hands you to the next; skipping a step is how people lose money. Nothing here activates live trading for you — you decide, in your own account, at every step.</p>
+        <ol>
+          <li><strong>Step 1 — Read the Market Economy note.</strong> Economy first, then liquidity, liquidation risk, chart insight, and finally trade / watch / no-trade. If the note says no-trade, the journey stops for today — that is the Guardian protecting you, not a missed opportunity.</li>
+          <li><strong>Step 2 — Check the scorecard and Guardian.</strong> A trader is scored on drawdown, leverage and follower PnL, not headline return. Unknown drawdown, leverage or profit-share blocks eligible — unknown risk is never scored as safe. Guardian caps size, sets TP/SL and holds the kill switch.</li>
+          <li><strong>Step 3 — The $10 test rule.</strong> Start with only $10 with any trader. Scale only after 20 closed trades net positive after fees, funding and profit-share, plus Leonard review. Before 20/20 the honest label is testing — not proven, not earnings.</li>
+          <li><strong>Step 4 — Root/child code.</strong> Join only through the official link so the chain records Root 7PSOT6 → child → you. Check the code before you deposit; a wrong code means your activity is not recorded under GEM and any rebate cannot be traced to you.</li>
+          <li><strong>Step 5 — Receipt and proof.</strong> Every earning or rebate claim needs its receipt first: ID, venue/source, amount, date, status and code chain. Losers and costs are shown beside wins. No receipt, no claim.</li>
+          <li><strong>Step 6 — Support and security.</strong> Official links only from this page. Admins never DM first and never ask seed phrase, private key, password or OTP. Report impersonators by email/text with screenshot evidence — GEM does not take support calls.</li>
+        </ol>
       </section>
 
       <section aria-labelledby="learn-modules">
@@ -341,17 +338,17 @@ export function GemCryptoDesk() {
       <section className="panel" id="scorecard-compare"><h2>Scorecard compare — two traders side by side</h2><p>Lower drawdown, leverage and profit-share are safer; higher follower PnL and longer history are stronger. Unknown on either side means no winner is declared — unknown risk is never scored as safe. Education only; nothing activates from here.</p><label>Trader A<select value={compareA} onChange={(e) => setCompareA(Number(e.target.value))}>{seedTraders.map((t, i) => <option key={t.venue + t.name} value={i}>{t.venue} / {t.name}</option>)}</select></label><label>Trader B<select value={compareB} onChange={(e) => setCompareB(Number(e.target.value))}>{seedTraders.map((t, i) => <option key={t.venue + t.name} value={i}>{t.venue} / {t.name}</option>)}</select></label><div className="table-scroll" tabIndex={0} role="region" aria-label="Trader comparison table, scrollable"><table><caption>{traderA.venue} / {traderA.name} compared with {traderB.venue} / {traderB.name}</caption><thead><tr><th scope="col">Field</th><th scope="col">{traderA.name}</th><th scope="col">{traderB.name}</th><th scope="col">Safer / stronger</th><th scope="col">Note</th></tr></thead><tbody>{comparison.rows.map((r) => <tr key={r.field}><td>{r.field}</td><td>{r.a}</td><td>{r.b}</td><td>{r.better === "a" ? traderA.name : r.better === "b" ? traderB.name : r.better === "tie" ? "Tie" : "Unknown — no winner"}</td><td>{r.note}</td></tr>)}</tbody></table></div><p><strong>{traderA.name}:</strong> {comparison.verdictA}</p><p><strong>{traderB.name}:</strong> {comparison.verdictB}</p><p className="chain" role="status" aria-live="polite">{comparison.summary}</p></section>
 
       <section className="panel"><h2>Scorecard + Guardian check</h2><label>Drawdown %<input inputMode="decimal" autoComplete="off" value={dd} onChange={e=>setDd(e.target.value)} placeholder="unknown"/></label><label>Leverage x<input inputMode="decimal" autoComplete="off" value={lev} onChange={e=>setLev(e.target.value)} placeholder="unknown"/></label><label>Follower PnL USDT<input inputMode="decimal" autoComplete="off" value={fp} onChange={e=>setFp(e.target.value)} placeholder="unknown"/></label><p className="chain" role="status" aria-live="polite">Guardian verdict: {verdict}</p><p>Guardian: $10 max, BTCUSDT first, copy-ongoing OFF, Auto Update OFF, kill switch.</p></section>
-      <section className="panel" id="guardian-checklist"><h2>Guardian risk checklist — every item, or blocked</h2><p>Confirm each item honestly. One unchecked item blocks activation discussion. Completing this checklist activates nothing — Leonard review and the account owner's final tap stay required.</p>{GUARDIAN_CHECKLIST.map((item) => <label key={item.id}><input type="checkbox" checked={!!guardian[item.id]} onChange={(e) => setGuardian({ ...guardian, [item.id]: e.target.checked })} /> <strong>{item.label}.</strong> {item.detail}</label>)}<p className="chain" role="status" aria-live="polite">{guardianResult.message} ({guardianResult.done}/{guardianResult.total} confirmed)</p></section>
+      <section className="panel" id="guardian-checklist"><h2>Guardian risk checklist — every item, or blocked</h2><p>Confirm each item honestly. One unchecked item blocks activation discussion. Completing this checklist activates nothing — Leonard review and the account owner's final tap stay required.</p>{GUARDIAN_CHECKLIST.map((item) => <label key={item.id}><input type="checkbox" checked={!!guardian[item.id]} onChange={(e) => setGuardian({ ...guardian, [item.id]: e.target.checked })} /> <strong>{item.label}.</strong> {item.detail}</label>)}<p className="chain" role="status" aria-live="polite">{guardianResult.message} ({guardianResult.done}/{guardianResult.total} confirmed)</p><article className="card" aria-label="Liquidity Flow Guard live verdict"><span>LIQUIDITY FLOW GUARD — LIVE HARD GATE</span><h3>Verdict: {liquidityFlow ? liquidityFlow.verdict.toUpperCase() : "WATCH"}{liquidityFlow?.score !== null && liquidityFlow?.score !== undefined ? ` — score ${liquidityFlow.score}/100` : " — score unknown"}</h3><p>{liquidityState === "loading" ? "Loading live forced-flow readings… unknown = watch, blocked until readings land." : liquidityState === "unavailable" ? "Live readings unavailable — unknown = watch, hard gate blocks. No reading is guessed." : `Live readings from ${liquidityReadings?.source} · retrieved ${liquidityReadings?.retrievedAt}.`}</p>{liquidityReadings?.supplied?.length ? <ul>{typeof liquidityInput.priceChangePct === "number" ? <li>BTC price change 24h: {liquidityInput.priceChangePct.toFixed(2)}%</li> : null}{typeof liquidityInput.openInterestChangePct === "number" ? <li>Open-interest change (day): {liquidityInput.openInterestChangePct.toFixed(2)}%</li> : null}{typeof liquidityInput.fundingRate8hPct === "number" ? <li>Funding rate: {liquidityInput.fundingRate8hPct.toFixed(4)}% / 8h</li> : null}{typeof liquidityInput.liquidationShortUsd === "number" && typeof liquidityInput.liquidationLongUsd === "number" ? <li>Recent liquidations: shorts ${Math.round(liquidityInput.liquidationShortUsd).toLocaleString("en-US")} vs longs ${Math.round(liquidityInput.liquidationLongUsd).toLocaleString("en-US")}</li> : null}<li>Stablecoin/ETF cash flow: unknown — no free public feed, left blank, never guessed.</li></ul> : null}{liquidityFlow?.reasons?.length ? <ul>{liquidityFlow.reasons.map((r) => <li key={r}>{r}</li>)}</ul> : null}<p>Only a live TRADE verdict passes this gate; WATCH and NO-TRADE block even if every checklist box is ticked. Nothing activates from this reading — Leonard review and the account owner's final tap stay required.</p><button type="button" onClick={() => void refreshLiquidityFlow()} disabled={liquidityState === "loading"}>{liquidityState === "loading" ? "Checking live flow…" : "Refresh live flow readings"}</button></article></section>
 
       <section aria-labelledby="venue-detail">
         <h2 id="venue-detail">Venue detail — what each venue does in one flow</h2>
         <p>Honest labels: monitoring is not live trading, prepared is not activated, read-only can see but never trade. Every venue shows its last-checked date — a stale status is labelled stale and must be re-checked, never silently upgraded. Every venue hands its record to the Journal; no venue activates from this page.</p>
         <div className="grid">
-          {venueDetails.map((v) => <article className="card" key={v.name}><span>VENUE</span><h3>{v.name}</h3><p><strong>Status:</strong> {v.status}</p><p><strong>Label:</strong> {VENUE_KIND_LABEL[v.statusKind]} · {deskDate ? venueFreshness(v.checkedAt, deskDate).label : `Checked ${v.checkedAt}`}</p><p><strong>Role in flow:</strong> {v.roleInFlow}</p><p><strong>Next unlock step:</strong> {v.nextUnlock}</p><p><strong>Risk note:</strong> {v.riskNote}</p><strong>Hands to Journal</strong></article>)}
+          {venueDetails.map((v) => <article className="card" key={v.name}><span>VENUE</span><h3>{v.name}</h3><p><strong>Status:</strong> {v.status}</p><p><strong>Label:</strong> {VENUE_KIND_LABEL[v.statusKind]} · {venueFreshness(v.checkedAt).label}</p><p><strong>Role in flow:</strong> {v.roleInFlow}</p><p><strong>Next unlock step:</strong> {v.nextUnlock}</p><p><strong>Risk note:</strong> {v.riskNote}</p><strong>Hands to Journal</strong></article>)}
         </div>
       </section>
 
-      <section className="panel" id="proof-league"><h2>Journal / Proof League — receipt format</h2><p>Every public receipt shows: receipt ID, venue/source, amount, date recorded, status, and root/child chain. Missing field = not proof. Losers and costs are shown beside wins; paper and virtual records are labelled test money, never earnings.</p><ol><li><strong>Record:</strong> source settlement or journal entry exists first.</li><li><strong>Check:</strong> amount, fees, funding and profit-share are separated; unknown stays blank.</li><li><strong>Approve:</strong> Leonard reviews before any public claim or payout.</li><li><strong>Publish:</strong> receipt ID and chain are shown; private account details never are.</li></ol><p>{dateLabel("Paper/virtual testing updated", PAPER_TESTING_STATUS.updatedAt)}: {PAPER_TESTING_STATUS.headline.toLowerCase()}. Paper/virtual is not earnings.</p><p><strong>Proof gate:</strong> scale only after 20 closed trades net positive after fees, funding and profit-share, plus Leonard review. Before 20/20, the honest label is testing — not proven.</p><LivePredict variant="compact" /></section>
+      <section className="panel" id="proof-league"><h2>Journal / Proof League — receipt format</h2><p>Every public receipt shows: receipt ID, venue/source, amount, date recorded, status, and root/child chain. Missing field = not proof. Losers and costs are shown beside wins; paper and virtual records are labelled test money, never earnings.</p><ol><li><strong>Record:</strong> source settlement or journal entry exists first.</li><li><strong>Check:</strong> amount, fees, funding and profit-share are separated; unknown stays blank.</li><li><strong>Approve:</strong> Leonard reviews before any public claim or payout.</li><li><strong>Publish:</strong> receipt ID and chain are shown; private account details never are.</li></ol><p>{datedLabel("Paper/virtual testing updated", PAPER_TESTING_STATUS.updatedAt)}: {PAPER_TESTING_STATUS.headline.toLowerCase()}. Paper/virtual is not earnings.</p><p><strong>Proof gate:</strong> scale only after 20 closed trades net positive after fees, funding and profit-share, plus Leonard review. Before 20/20, the honest label is testing — not proven.</p><LivePredict variant="compact" /></section>
 
       <section className="panel" id="journal-gates"><h2>Journal gates — 20-trade proof progress</h2><p>Daily check cadence: paper-forward and virtual mirror are checked daily and reported on signal change, paper open/close, or weekly. Both bars below are test money — paper and virtual, never earnings. Scale is discussed only at 20/20 closed, net positive after fees, funding and profit-share, plus Leonard review.</p>{journalGates.map((g) => { const pct = gateProgressPct(g.closed, g.target); return <article key={g.id}><h3>{g.label}</h3><p>{g.detail}</p><p><strong>{g.moneyLabel}</strong> · {g.closed === null ? `figures in review toward the ${g.target}-closed-trade gate — no headline count` : `${g.closed}/${g.target} closed (${pct}%)`}</p><div className="gate-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={g.closed === null ? `${g.label} figures in review toward ${g.target} closed trades` : `${g.label} ${g.closed} of ${g.target} closed`}><div className="gate-fill" style={{ width: `${pct}%` }} /></div></article>; })}</section>
 
@@ -387,7 +384,7 @@ export function GemCryptoDesk() {
       <section aria-labelledby="receipts">
         <h2 id="receipts">Receipts and proof</h2>
         <div className="grid">
-          {receipts.map((r) => <article className="card" key={r.id}><span>RECEIPT {r.id}</span><h3>{r.amount}</h3><p><strong>Venue:</strong> {r.venue}</p><p>{r.source}</p><p><strong>Date:</strong> {r.id === "PAPER-TESTING-STATUS" ? dateLabel("Updated", r.date) : r.date}</p><p><strong>Chain:</strong> {r.chain}</p><strong>{r.status}</strong>{r.id === REAL_RECEIPT.receipt_id ? <p><a href={`/desk/proof/${r.id}`}>Approved receipt detail →</a></p> : <p>Test record — no proof detail page.</p>}</article>)}
+          {receipts.map((r) => <article className="card" key={r.id}><span>RECEIPT {r.id}</span><h3>{r.amount}</h3><p><strong>Venue:</strong> {r.venue}</p><p>{r.source}</p><p><strong>Date:</strong> {r.id === "PAPER-TESTING-STATUS" ? datedLabel("Updated", r.date) : r.date}</p><p><strong>Chain:</strong> {r.chain}</p><strong>{r.status}</strong>{r.id === REAL_RECEIPT.receipt_id ? <p><a href={`/desk/proof/${r.id}`}>Approved receipt detail →</a></p> : <p>Test record — no proof detail page.</p>}</article>)}
         </div>
         <p>{t("receipt.rule")}</p>
         <p className="chain">Telegram dry-run: GEM RECEIPT · BTCC-COMMISSION-2026-001 · 3.70 USDT · Root 7PSOT6 · approved</p>
