@@ -43,7 +43,10 @@ export function validatePaperJournalEntry(input: Record<string, unknown>):
   const status = input.status === "closed" ? "closed" : input.status === "open" ? "open" : null;
   const gross = num(input.grossPnlUsdt); const fees = num(input.feesUsdt);
   const funding = num(input.fundingUsdt); const share = num(input.profitShareUsdt);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return { ok: false, error: "Enter a valid date (YYYY-MM-DD)." };
+  const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const dObj = dm ? new Date(Date.UTC(+dm[1], +dm[2] - 1, +dm[3])) : null;
+  if (!dObj || dObj.getUTCFullYear() !== +dm![1] || dObj.getUTCMonth() !== +dm![2] - 1 || dObj.getUTCDate() !== +dm![3] || dObj.getTime() > Date.now())
+    return { ok: false, error: "Enter a valid past date (YYYY-MM-DD)." };
   if (source.length < 2) return { ok: false, error: "Name the paper source/strategy (2+ characters)." };
   if (SECRET_RE.test(source) || SECRET_RE.test(pair)) return { ok: false, error: "Never enter seed phrase, private key, password or OTP in the journal." };
   if (!/^[A-Z0-9]{3,15}(\/[A-Z0-9]{2,10})?$/.test(pair)) return { ok: false, error: "Enter a pair like BTCUSDT." };
@@ -63,11 +66,11 @@ export function parsePaperJournal(raw: string | null): PaperJournalEntry[] {
   try {
     const v = JSON.parse(raw);
     if (!Array.isArray(v)) return [];
-    const out: PaperJournalEntry[] = [];
+    const out: PaperJournalEntry[] = []; const seen = new Set<string>();
     for (const item of v.slice(0, PAPER_JOURNAL_MAX_ENTRIES)) {
       if (item && typeof item === "object") {
         const r = validatePaperJournalEntry(item as Record<string, unknown>);
-        if (r.ok) out.push(r.entry);
+        if (r.ok && !seen.has(r.entry.id)) { seen.add(r.entry.id); out.push(r.entry); }
       }
     }
     return out;
@@ -79,6 +82,7 @@ export type PaperJournalSummary = {
   netClosedUsdt: number; gateMet: boolean; label: string; message: string;
 };
 export function summarizePaperJournal(entries: PaperJournalEntry[]): PaperJournalSummary {
+  entries = [...new Map(entries.map((e) => [e.id, e])).values()];
   const closedEntries = entries.filter((e) => e.status === "closed");
   const closed = closedEntries.length;
   const net = round2(closedEntries.reduce((s, e) => s + paperNetUsdt(e), 0));

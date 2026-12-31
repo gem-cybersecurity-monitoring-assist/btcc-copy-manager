@@ -46,8 +46,25 @@ const noStore = [{ key: "Cache-Control", value: "private, no-store" }];
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // V7 preview routing (GPT candidate, assembled 2026-12-31): only when
+  // GEM_V7_PUBLIC_ROUTING=1 at build/start, / and the exact V7 page serve the
+  // approved V7 HTML from public/v7/. Default off: production routing and
+  // the Google market entry are unchanged. Files must be supplied from the
+  // GPT v7 worktree; without them these routes 404 in preview only.
+  async rewrites() {
+    if (process.env.GEM_V7_PUBLIC_ROUTING !== "1") return [];
+    return { beforeFiles: [
+      { source: "/", destination: "/v7/index.html" },
+      { source: "/index.html", destination: "/v7/index.html" },
+      { source: "/gem-crypto-desk-unified.html", destination: "/v7/gem-crypto-desk-unified.html" },
+    ], afterFiles: [], fallback: [] };
+  },
   poweredByHeader: false,
   typedRoutes: false,
+  async redirects() {
+    if (process.env.GEM_V7_PUBLIC_ROUTING !== "1") return [];
+    return [{ source: "/desk/:path*", destination: "/", permanent: false }];
+  },
   async headers() {
     return [
       {

@@ -5,7 +5,8 @@ import { DeskClientPortfolio, DeskTraderLeaderboard } from "./desk-client-worksp
 import { useEffect, useMemo, useState } from "react";
 import { blank, scoreTrader, seedTraders } from "../../lib/desk-scorecard.ts";
 import { gateProgressPct, journalGates, venueDetails, venueFreshness, VENUE_KIND_LABEL } from "../../lib/desk-venues-journal.ts";
-import { GUARDIAN_CHECKLIST, evaluateGuardian } from "../../lib/desk-guardian.ts";
+import { GUARDIAN_CHECKLIST, evaluateGuardian, type LiquidityFlowInput } from "../../lib/desk-guardian.ts";
+import type { LiquidityFlowReadings } from "../../lib/desk-liquidity-live.ts";
 import { traderSlug } from "../../lib/desk-trader-detail.ts";
 import { noPublishedNoteMessage } from "../../lib/desk-market-note.ts";
 import { REAL_RECEIPT, VERIFY_LINE } from "../../lib/desk-share-pack.ts";
@@ -97,7 +98,28 @@ export function GemCryptoDesk() {
     } catch { setShareMsg("Share pack check could not run — try again later."); }
   }
   const [guardian, setGuardian] = useState<Record<string, boolean>>({});
-  const guardianResult = evaluateGuardian(guardian);
+  // Live Liquidity Flow Guard readings (OKX public via /market/liquidity).
+  // The hard gate is always active in this UI: while loading or on fetch
+  // failure the input is {} — unknown = watch, which blocks. Only a live
+  // "trade" verdict passes; the manual checklist item never overrides it.
+  const [liquidityReadings, setLiquidityReadings] = useState<LiquidityFlowReadings | null>(null);
+  const [liquidityState, setLiquidityState] = useState<"loading" | "live" | "unavailable">("loading");
+  async function refreshLiquidityFlow() {
+    setLiquidityState("loading");
+    try {
+      const r = await fetch("/api/v1/market/liquidity", { cache: "no-store", signal: AbortSignal.timeout(9000) });
+      const j = await r.json().catch(() => null);
+      const readings = j?.liquidityFlow as LiquidityFlowReadings | undefined;
+      if (readings && readings.input && typeof readings.input === "object") {
+        setLiquidityReadings(readings);
+        setLiquidityState(readings.supplied?.length ? "live" : "unavailable");
+      } else { setLiquidityReadings(null); setLiquidityState("unavailable"); }
+    } catch { setLiquidityReadings(null); setLiquidityState("unavailable"); }
+  }
+  useEffect(() => { void refreshLiquidityFlow(); }, []);
+  const liquidityInput: LiquidityFlowInput = liquidityReadings?.input ?? {};
+  const guardianResult = evaluateGuardian(guardian, liquidityInput);
+  const liquidityFlow = guardianResult.liquidityFlow;
   const [report, setReport] = useState({ platform: "Telegram", handle: "", profileUrl: "", description: "", contact: "", website: "" });
   const [reportMsg, setReportMsg] = useState("");
   async function submitReport(e: any) {
@@ -341,7 +363,7 @@ export function GemCryptoDesk() {
       <section className="panel" id="scorecard-compare"><h2>Scorecard compare — two traders side by side</h2><p>Lower drawdown, leverage and profit-share are safer; higher follower PnL and longer history are stronger. Unknown on either side means no winner is declared — unknown risk is never scored as safe. Education only; nothing activates from here.</p><label>Trader A<select value={compareA} onChange={(e) => setCompareA(Number(e.target.value))}>{seedTraders.map((t, i) => <option key={t.venue + t.name} value={i}>{t.venue} / {t.name}</option>)}</select></label><label>Trader B<select value={compareB} onChange={(e) => setCompareB(Number(e.target.value))}>{seedTraders.map((t, i) => <option key={t.venue + t.name} value={i}>{t.venue} / {t.name}</option>)}</select></label><div className="table-scroll" tabIndex={0} role="region" aria-label="Trader comparison table, scrollable"><table><caption>{traderA.venue} / {traderA.name} compared with {traderB.venue} / {traderB.name}</caption><thead><tr><th scope="col">Field</th><th scope="col">{traderA.name}</th><th scope="col">{traderB.name}</th><th scope="col">Safer / stronger</th><th scope="col">Note</th></tr></thead><tbody>{comparison.rows.map((r) => <tr key={r.field}><td>{r.field}</td><td>{r.a}</td><td>{r.b}</td><td>{r.better === "a" ? traderA.name : r.better === "b" ? traderB.name : r.better === "tie" ? "Tie" : "Unknown — no winner"}</td><td>{r.note}</td></tr>)}</tbody></table></div><p><strong>{traderA.name}:</strong> {comparison.verdictA}</p><p><strong>{traderB.name}:</strong> {comparison.verdictB}</p><p className="chain" role="status" aria-live="polite">{comparison.summary}</p></section>
 
       <section className="panel"><h2>Scorecard + Guardian check</h2><label>Drawdown %<input inputMode="decimal" autoComplete="off" value={dd} onChange={e=>setDd(e.target.value)} placeholder="unknown"/></label><label>Leverage x<input inputMode="decimal" autoComplete="off" value={lev} onChange={e=>setLev(e.target.value)} placeholder="unknown"/></label><label>Follower PnL USDT<input inputMode="decimal" autoComplete="off" value={fp} onChange={e=>setFp(e.target.value)} placeholder="unknown"/></label><p className="chain" role="status" aria-live="polite">Guardian verdict: {verdict}</p><p>Guardian: $10 max, BTCUSDT first, copy-ongoing OFF, Auto Update OFF, kill switch.</p></section>
-      <section className="panel" id="guardian-checklist"><h2>Guardian risk checklist — every item, or blocked</h2><p>Confirm each item honestly. One unchecked item blocks activation discussion. Completing this checklist activates nothing — Leonard review and the account owner's final tap stay required.</p>{GUARDIAN_CHECKLIST.map((item) => <label key={item.id}><input type="checkbox" checked={!!guardian[item.id]} onChange={(e) => setGuardian({ ...guardian, [item.id]: e.target.checked })} /> <strong>{item.label}.</strong> {item.detail}</label>)}<p className="chain" role="status" aria-live="polite">{guardianResult.message} ({guardianResult.done}/{guardianResult.total} confirmed)</p></section>
+      <section className="panel" id="guardian-checklist"><h2>Guardian risk checklist — every item, or blocked</h2><p>Confirm each item honestly. One unchecked item blocks activation discussion. Completing this checklist activates nothing — Leonard review and the account owner's final tap stay required.</p>{GUARDIAN_CHECKLIST.map((item) => <label key={item.id}><input type="checkbox" checked={!!guardian[item.id]} onChange={(e) => setGuardian({ ...guardian, [item.id]: e.target.checked })} /> <strong>{item.label}.</strong> {item.detail}</label>)}<p className="chain" role="status" aria-live="polite">{guardianResult.message} ({guardianResult.done}/{guardianResult.total} confirmed)</p><article className="card" aria-label="Liquidity Flow Guard live verdict"><span>LIQUIDITY FLOW GUARD — LIVE HARD GATE</span><h3>Verdict: {liquidityFlow ? liquidityFlow.verdict.toUpperCase() : "WATCH"}{liquidityFlow?.score !== null && liquidityFlow?.score !== undefined ? ` — score ${liquidityFlow.score}/100` : " — score unknown"}</h3><p>{liquidityState === "loading" ? "Loading live forced-flow readings… unknown = watch, blocked until readings land." : liquidityState === "unavailable" ? "Live readings unavailable — unknown = watch, hard gate blocks. No reading is guessed." : `Live readings from ${liquidityReadings?.source} · retrieved ${liquidityReadings?.retrievedAt}.`}</p>{liquidityReadings?.supplied?.length ? <ul>{typeof liquidityInput.priceChangePct === "number" ? <li>BTC price change 24h: {liquidityInput.priceChangePct.toFixed(2)}%</li> : null}{typeof liquidityInput.openInterestChangePct === "number" ? <li>Open-interest change (day): {liquidityInput.openInterestChangePct.toFixed(2)}%</li> : null}{typeof liquidityInput.fundingRate8hPct === "number" ? <li>Funding rate: {liquidityInput.fundingRate8hPct.toFixed(4)}% / 8h</li> : null}{typeof liquidityInput.liquidationShortUsd === "number" && typeof liquidityInput.liquidationLongUsd === "number" ? <li>Recent liquidations: shorts ${Math.round(liquidityInput.liquidationShortUsd).toLocaleString("en-US")} vs longs ${Math.round(liquidityInput.liquidationLongUsd).toLocaleString("en-US")}</li> : null}<li>Stablecoin/ETF cash flow: unknown — no free public feed, left blank, never guessed.</li></ul> : null}{liquidityFlow?.reasons?.length ? <ul>{liquidityFlow.reasons.map((r) => <li key={r}>{r}</li>)}</ul> : null}<p>Only a live TRADE verdict passes this gate; WATCH and NO-TRADE block even if every checklist box is ticked. Nothing activates from this reading — Leonard review and the account owner's final tap stay required.</p><button type="button" onClick={() => void refreshLiquidityFlow()} disabled={liquidityState === "loading"}>{liquidityState === "loading" ? "Checking live flow…" : "Refresh live flow readings"}</button></article></section>
 
       <section aria-labelledby="venue-detail">
         <h2 id="venue-detail">Venue detail — what each venue does in one flow</h2>

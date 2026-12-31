@@ -11,8 +11,10 @@ export async function PUT(request: NextRequest) {
   return toResponse(await service.putProfile(sessionCookiesFrom(request), await readJson(request)));
 }
 
-// PATCH is the canonical partial update; PUT is kept as an identical alias
-// so contract, client and server agree (HOLD correction).
+// PATCH is the canonical partial update (omitted = unchanged, explicit
+// null clears); PUT is full-replace. P0 rehearsal 2026-12-30.
 export async function PATCH(request: NextRequest) {
-  return PUT(request);
+  const blocked = guardMutation(request, "workspace"); if (blocked) return blocked;
+  const service = cloudService(); if (!service) return notConfigured();
+  return toResponse(await service.patchProfile(sessionCookiesFrom(request), await readJson(request)));
 }

@@ -28,8 +28,8 @@ export function getLiveConfigurationStatus(): LiveConfigurationStatus {
     missing,
     blockers,
     policy: {
-      maxLeverage: numericEnv("MAX_LEVERAGE", numericEnv("BTCC_MAX_LEVERAGE", 5)),
-      maxOrderNotionalUsdt: numericEnv("MAX_ORDER_NOTIONAL_USDT", numericEnv("BTCC_MAX_ORDER_NOTIONAL_USDT", 10)),
+      maxLeverage: Math.min(10, numericEnv("MAX_LEVERAGE", numericEnv("BTCC_MAX_LEVERAGE", 5))),
+      maxOrderNotionalUsdt: Math.min(10, numericEnv("MAX_ORDER_NOTIONAL_USDT", numericEnv("BTCC_MAX_ORDER_NOTIONAL_USDT", 10))),
       stopLossRequired: true,
       withdrawals: false
     }

@@ -69,9 +69,9 @@ export async function authorizeSentinelOwner(
     );
   // HOLD correction: owner access requires MFA (aal2) and a durable audit
   // record. Both fail closed; only an explicit Leonard env opt-out relaxes.
-  if (process.env.GEM_OWNER_MFA_REQUIRED !== "false" && lookup.session.user.aal !== "aal2")
+  if ((process.env.NODE_ENV === "production" || process.env.GEM_OWNER_MFA_REQUIRED !== "false") && lookup.session.user.aal !== "aal2")
     return deny(403, "owner_mfa_required", "Owner access requires multi-factor authentication (aal2). Enrol MFA, then sign in again.", lookup.cookies);
-  if (process.env.GEM_OWNER_AUDIT_REQUIRED !== "false") {
+  if (process.env.NODE_ENV === "production" || process.env.GEM_OWNER_AUDIT_REQUIRED !== "false") {
     const audited = await service.auditOwnerAccess(cookies, "owner_access").catch(() => false);
     if (!audited)
       return deny(503, "owner_audit_unavailable", "Owner audit could not be recorded; access is closed until audit is available.", lookup.cookies);

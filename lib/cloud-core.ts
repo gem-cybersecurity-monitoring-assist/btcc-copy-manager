@@ -370,12 +370,33 @@ export class CloudService {
     return { status: 200, body: { ok: true, profile: saved ?? row, progress: saved?.progress ?? parsed.progress, accountState: saved?.account_state === "profile-complete" && !auth.session.user.emailVerified ? "unverified-email" : normalizeAccountState(saved?.account_state) ?? parsed.state }, cookies: auth.cookies };
   }
 
+  /** PATCH: partial update. Omitted fields unchanged; explicit null clears. */
+  async patchProfile(cookies: SessionCookies, body: unknown): Promise<Result> {
+    const parsed = validateProfile(body, { partial: true });
+    if (!parsed.ok) return { status: 400, body: { error: parsed.error, code: "invalid_profile" } };
+    if (!Object.keys(parsed.patch).length) return { status: 400, body: { error: "No profile fields to update.", code: "invalid_profile" } };
+    const auth = await this.requireSession(cookies, "save");
+    if ("status" in auth) return auth;
+    const uid = encodeURIComponent(auth.session.user.id);
+    const headers = { Authorization: "Bearer " + auth.session.accessToken, Prefer: "return=representation" };
+    const existing = await this.call("/rest/v1/gem_profiles?select=user_id&user_id=eq." + uid + "&limit=1", { headers: { Authorization: headers.Authorization } });
+    if (!existing.ok || !Array.isArray(existing.data)) return { status: existing.status === 0 ? 503 : 502, body: { error: "Profile could not be read; nothing was changed.", code: "profile_read_failed" }, cookies: auth.cookies };
+    const result = existing.data.length
+      ? await this.call("/rest/v1/gem_profiles?user_id=eq." + uid, { method: "PATCH", headers, body: JSON.stringify(parsed.patch) })
+      : await this.call("/rest/v1/gem_profiles", { method: "POST", headers, body: JSON.stringify({ user_id: auth.session.user.id, ...parsed.patch }) });
+    if (!result.ok) return { status: result.status === 409 ? 409 : result.status === 0 ? 503 : 502, body: { error: result.status === 409 ? "That handle is already taken." : "Profile could not be saved; nothing was changed.", code: "profile_save_failed" }, cookies: auth.cookies };
+    const saved = Array.isArray(result.data) ? result.data[0] : null;
+    if (!saved) return { status: 403, body: { error: "Profile update was not permitted.", code: "profile_update_forbidden" }, cookies: auth.cookies };
+    return { status: 200, body: { ok: true, profile: saved, progress: saved.progress ?? null, accountState: saved.account_state === "profile-complete" && !auth.session.user.emailVerified ? "unverified-email" : normalizeAccountState(saved.account_state) ?? null }, cookies: auth.cookies };
+  }
+
   /** Protected account status: authoritative state + resume route. 401 when anonymous. */
   async accountStatus(cookies: SessionCookies, ownerUserId?: string): Promise<Result> {
     const auth = await this.requireSession(cookies, "access");
     if ("status" in auth) return auth;
     const profileResult = await this.getProfile(cookies);
-    const profile = profileResult.status === 200 ? (profileResult.body.profile as Record<string, unknown> | null) : null;
+    if (profileResult.status !== 200) return { status: 503, body: { error: "Account state could not be verified; nothing was changed.", code: "account_state_unavailable" }, cookies: auth.cookies };
+    const profile = profileResult.body.profile as Record<string, unknown> | null;
     const isOwner = Boolean(ownerUserId && auth.session.user.id.toLowerCase() === ownerUserId.trim().toLowerCase());
     const derived = deriveAccountState({
       authenticated: true,

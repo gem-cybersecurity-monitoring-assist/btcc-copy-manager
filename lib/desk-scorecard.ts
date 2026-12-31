@@ -12,11 +12,12 @@ export type Verdict = "PASS" | "WATCH" | "REJECT";
 export function scoreTrader(p: TraderProfile): { verdict: Verdict; reasons: string[] } {
   const reasons: string[] = [];
   const unknown: string[] = [];
-  if (p.drawdownPct == null) unknown.push("drawdown");
-  if (p.leverageMax == null) unknown.push("leverage");
-  if (p.followerPnlUsdt == null) unknown.push("follower PnL");
-  if (p.profitSharePct == null) unknown.push("profit-share");
-  if (p.historyDays == null) unknown.push("history");
+  const bad=(v:number|null,min:number,max=Infinity)=>v==null||!Number.isFinite(v)||v<min||v>max;
+  if (bad(p.drawdownPct,0,100)) unknown.push("drawdown");
+  if (bad(p.leverageMax,0.0001)) unknown.push("leverage");
+  if (bad(p.followerPnlUsdt,-Infinity)) unknown.push("follower PnL");
+  if (bad(p.profitSharePct,0,100)) unknown.push("profit-share");
+  if (bad(p.historyDays,0)) unknown.push("history");
   if (unknown.length) reasons.push(`Unknown ${unknown.join(", ")} blocks eligible`);
   if (p.drawdownPct != null && p.drawdownPct > 20) reasons.push("Drawdown above 20%");
   if (p.leverageMax != null && p.leverageMax > 10) reasons.push("Leverage above 10x");

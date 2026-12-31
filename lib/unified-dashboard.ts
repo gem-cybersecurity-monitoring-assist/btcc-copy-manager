@@ -154,18 +154,23 @@ export type Verdict = "pass" | "watch" | "avoid";
 // Hard gates first: follower PnL, leverage, drawdown. Never ROI alone.
 export function scorecardVerdict(card: Scorecard): { verdict: Verdict; reasons: string[] } {
   const reasons: string[] = [];
-  if (card.followerPnlUsdt !== null && card.followerPnlUsdt < 0)
+  if (card.followerPnlUsdt !== null && Number.isFinite(card.followerPnlUsdt) && card.followerPnlUsdt <= 0)
     reasons.push("Followers lose while leader profits");
   if (card.leverageMax !== null && card.leverageMax > 10)
     reasons.push(`Leverage above 10x (${card.leverageMax}x)`);
-  if (card.maxDrawdownPct !== null && card.maxDrawdownPct > 30)
-    reasons.push(`Max drawdown above 30% (${card.maxDrawdownPct}%)`);
+  if (card.maxDrawdownPct !== null && card.maxDrawdownPct > 20)
+    reasons.push(`Max drawdown above 20% (${card.maxDrawdownPct}%)`);
+  if (card.profitSharePct !== null && card.profitSharePct > 30)
+    reasons.push(`Profit-share above 30% (${card.profitSharePct}%)`);
   if (reasons.length) return { verdict: "avoid", reasons };
 
   const missing: string[] = [];
-  if (card.followerPnlUsdt === null) missing.push("follower PnL unknown");
-  if (card.leverageMax === null) missing.push("leverage unknown");
-  if (card.maxDrawdownPct === null) missing.push("max drawdown unknown");
+  const bad=(v:number|null,min:number,max=Infinity)=>v===null||!Number.isFinite(v)||v<min||v>max;
+  if (bad(card.followerPnlUsdt,-Infinity)) missing.push("follower PnL unknown");
+  if (bad(card.leverageMax,0.0001)) missing.push("leverage unknown");
+  if (bad(card.maxDrawdownPct,0,100)) missing.push("max drawdown unknown");
+  if (bad(card.profitSharePct,0,100)) missing.push("profit-share unknown");
+  if (bad(card.activeDays,0)) missing.push("history unknown");
   if (card.activeDays !== null && card.activeDays < 90)
     missing.push(`only ${card.activeDays} active days`);
   if (card.winRatePct !== null && card.winRatePct > 90)
